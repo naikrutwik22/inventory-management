@@ -1,13 +1,1091 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventory Management</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VyaparAI Kirana — AI-Assisted Inventory & Logistics Management</title>
+  <meta name="description" content="Web-based AI-assisted inventory and logistics management system for kirana stores and MSMEs.">
+  
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js for Business Analytics & Trends -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Inventory Management System</h1>
-    <script src="script.js"></script>
+
+<div class="app-wrapper">
+  
+  <!-- ====================================================================
+       1. SIDEBAR NAVIGATION
+       ==================================================================== -->
+  <aside class="app-sidebar" id="appSidebar">
+    <!-- Brand / Store Logo -->
+    <div class="sidebar-header">
+      <div class="brand-container">
+        <div class="brand-icon-wrap">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+        </div>
+        <div class="brand-text-wrap">
+          <h1>Vyapar<span>AI</span></h1>
+          <div class="brand-subtitle">Kirana & MSME OS</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Store Info Pill -->
+    <div class="store-selector-card" id="storeSelectorCard" onclick="openLocationModal()" style="cursor: pointer;" title="Click to change or auto-detect store location">
+      <div class="store-pin-icon">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </div>
+      <div class="store-info">
+        <div class="store-name" id="sidebarStoreName">Lakshmi Kirana & Gen.</div>
+        <div class="store-sub" id="sidebarStoreLocation">Jodhpur, Rajasthan</div>
+      </div>
+      <div style="font-size: 0.68rem; color: var(--primary-600); font-weight: 700;">Edit</div>
+    </div>
+
+    <!-- Nav List -->
+    <nav class="sidebar-nav">
+      <div class="nav-label">Core Operations</div>
+
+      <button class="nav-item active" data-view="overview" id="navItemOverview">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+        </svg>
+        <span>Overview</span>
+      </button>
+
+      <button class="nav-item" data-view="products" id="navItemProducts">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <span>Products & Stock</span>
+        <span class="nav-badge primary">42</span>
+      </button>
+
+      <button class="nav-item" data-view="sales" id="navItemSales">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+        </svg>
+        <span>Quick Billing (POS)</span>
+        <span class="nav-badge danger">F2</span>
+      </button>
+
+      <div class="nav-label" style="margin-top: 0.5rem;">Insights & Logistics</div>
+
+      <button class="nav-item" data-view="analytics" id="navItemAnalytics">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+        <span>Analytics & Trends</span>
+      </button>
+
+      <button class="nav-item" data-view="wholesaler" id="navItemWholesaler">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+        </svg>
+        <span>Wholesaler Network</span>
+        <span class="nav-badge primary">3 Pool</span>
+      </button>
+
+      <button class="nav-item" data-view="ai-assistant" id="navItemAiAssistant">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+        <span>AI Copilot</span>
+        <span class="nav-badge prototype">Prototype</span>
+      </button>
+    </nav>
+
+    <!-- Sidebar Footer Profile & Local DB Status -->
+    <div class="sidebar-footer">
+      <div class="system-status-indicator">
+        <div class="pulse-dot"></div>
+        <span>Local Offline Sync • Ready</span>
+      </div>
+      <div class="user-profile-bar">
+        <div class="user-avatar">RP</div>
+        <div class="user-details">
+          <div class="user-name">Ramesh Patel</div>
+          <div class="user-role" id="userRoleBranch">Owner • Jodhpur Branch</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ====================================================================
+       2. TOP BAR & MAIN APPLICATION SHELL
+       ==================================================================== -->
+  <div class="app-main">
+    
+    <!-- Topbar Header -->
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Toggle Navigation">
+          <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="topbar-title-group">
+          <h2>Inventory Management</h2>
+          <div class="breadcrumbs">
+            <span>VyaparAI Kirana</span>
+            <span>/</span>
+            <span class="current" id="breadcrumbCurrent">Store Pulse & Overview</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Omnibar Quick Search -->
+      <div class="topbar-center">
+        <div class="omnibar-search">
+          <div class="search-input-wrapper">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" id="topbarSearchInput" placeholder="Quick search products, barcodes, bills, actions..." readonly>
+            <span class="search-shortcut-badge">Ctrl + K</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Quick Sale, Notifications, Currency Tag -->
+      <div class="topbar-right">
+        <div class="topbar-badge-pill" title="Default Store Currency">
+          <span style="color: var(--primary-600); font-weight: 800;">₹</span> INR
+        </div>
+
+        <!-- Notification Bell Dropdown Button -->
+        <button class="topbar-btn-icon" id="btnNotificationToggle" onclick="toggleNotificationDropdown()" aria-label="Notifications">
+          <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span class="notification-count" id="notifBadgeCount">3</span>
+        </button>
+
+        <!-- Record Sale Action Button -->
+        <button class="btn-topbar-sale" id="btnTopbarQuickSale">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span>Record Sale</span>
+        </button>
+      </div>
+
+      <!-- Notification Dropdown Panel -->
+      <div class="notification-dropdown" id="notificationDropdown">
+        <div class="notif-header">
+          <h4>Store Alerts & Updates</h4>
+          <button style="font-size: 0.72rem; color: var(--primary-600); font-weight: 700;" onclick="markAllNotificationsRead()">Mark all read</button>
+        </div>
+        <div class="notif-list" id="notificationList">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================================================================
+         3. PAGE VIEWS CONTAINER
+         ================================================================== -->
+    <main class="page-content-wrapper">
+
+      <!-- ================================================================
+           VIEW 1: OVERVIEW DASHBOARD
+           ================================================================ -->
+      <section class="page-view active" id="view-overview">
+        <!-- Store Greeting Banner -->
+        <div class="overview-greeting-banner">
+          <div class="greeting-text-area">
+            <h2>Namaste Ramesh Ji! 🌤️</h2>
+            <p id="bannerGreetingText">Jodhpur store traffic is steady. 3 high-velocity products need restock procurement before evening peak rush (6 PM - 9 PM).</p>
+            <div class="greeting-badge-group">
+              <span class="greeting-tag" id="bannerLocationTag">📍 Jodhpur, Rajasthan</span>
+              <span class="greeting-tag">GSTIN: 27AABCL1234F1Z9</span>
+              <span class="greeting-tag">⚡ Peak Rush: 07:30 PM Expected</span>
+              <span class="greeting-tag">📊 Average Margin: +21.3%</span>
+            </div>
+          </div>
+          <div class="greeting-actions">
+            <button class="btn-white-solid" onclick="navigateView('sales')">
+              <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              Quick Sale (F2)
+            </button>
+            <button class="btn-glass-banner" onclick="openAddProductModal()">
+              + Add Product
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Key Metric KPI Cards -->
+        <div class="kpi-grid">
+          <!-- Card 1: Total Products -->
+          <div class="kpi-card products">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Total Catalog Products</span>
+              <div class="kpi-icon-badge purple">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" id="kpiTotalProducts">16 SKUs</div>
+            <div class="kpi-bottom-meta">
+              <span class="kpi-trend positive">↑ 6 Categories</span>
+              <span>across grocery & FMCG</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Inventory Value -->
+          <div class="kpi-card inventory">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Total Inventory Value</span>
+              <div class="kpi-icon-badge blue">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" id="kpiInventoryValue">₹1,84,650</div>
+            <div class="kpi-bottom-meta">
+              <span class="kpi-trend positive" id="kpiInventoryMargin">+21.3% margin</span>
+              <span>at retail MRP</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Today's Sales -->
+          <div class="kpi-card sales">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Sales Recorded Today</span>
+              <div class="kpi-icon-badge green">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" id="kpiSalesToday">₹18,420</div>
+            <div class="kpi-bottom-meta">
+              <span class="kpi-trend positive" id="kpiSalesCount">38 Bills today</span>
+              <span>• Avg Ticket ₹484</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Low Stock Alerts -->
+          <div class="kpi-card alerts">
+            <div class="kpi-top-row">
+              <span class="kpi-label">Low Stock Alerts</span>
+              <div class="kpi-icon-badge amber">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              </div>
+            </div>
+            <div class="kpi-value" style="color: var(--warning-600);" id="kpiLowStock">3 Items</div>
+            <div class="kpi-bottom-meta">
+              <span class="kpi-trend warning">⚠️ Below threshold</span>
+              <a href="javascript:void(0)" onclick="navigateView('products')" style="color: var(--primary-700); font-weight: 700;">Review & Restock →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row: Hourly Performance + Category Doughnut -->
+        <div class="charts-grid-row">
+          <div class="chart-container-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3>
+                  <svg width="18" height="18" fill="none" stroke="var(--primary-600)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                  Hourly Sales & Footfall Velocity
+                </h3>
+                <p>Real-time revenue performance comparison (Today vs Yesterday)</p>
+              </div>
+              <span class="status-pill in-stock">🟢 Live Counter Data</span>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="hourlySalesChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-container-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3>
+                  <svg width="18" height="18" fill="none" stroke="var(--accent-indigo)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+                  Category Valuation
+                </h3>
+                <p>Inventory value distribution</p>
+              </div>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="categoryDoughnutChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overview Bottom: Recent Transactions & Low Stock Restock Quick Action -->
+        <div class="overview-bottom-grid">
+          <!-- Recent Sales Table -->
+          <div class="kirana-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3>
+                  <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  Recent Store Counter Transactions
+                </h3>
+                <p>Latest customer bills and payment methods</p>
+              </div>
+              <button class="btn-secondary-action" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="navigateView('sales')">
+                + New Bill
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="kirana-table">
+                <thead>
+                  <tr>
+                    <th>Invoice / Time</th>
+                    <th>Customer & Items</th>
+                    <th>Mode</th>
+                    <th style="text-align: right;">Amount</th>
+                    <th style="text-align: center;">Slip</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewRecentSalesBody">
+                  <!-- Rendered via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Urgent Restock Alert List -->
+          <div class="kirana-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3 style="color: var(--warning-700);">
+                  <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                  Low-Stock Action Required
+                </h3>
+                <p>Items near or below designated reorder threshold</p>
+              </div>
+              <button class="btn-secondary-action" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;" onclick="navigateView('wholesaler')">
+                Wholesale Pool →
+              </button>
+            </div>
+            <div class="stock-alert-list" id="overviewLowStockList">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 2: PRODUCTS & INVENTORY MANAGEMENT
+           ================================================================ -->
+      <section class="page-view" id="view-products">
+        <!-- Products Action Toolbar -->
+        <div class="products-action-toolbar">
+          <div class="filter-left-group">
+            <!-- Search bar -->
+            <div class="search-input-field">
+              <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input type="text" id="productSearchInput" placeholder="Search by name, brand, SKU or barcode...">
+            </div>
+
+            <!-- Stock status filter -->
+            <select class="filter-select" id="productStockFilterSelect" aria-label="Stock Status Filter">
+              <option value="ALL">All Stock Levels</option>
+              <option value="LOW">⚠️ Low Stock (≤ Reorder)</option>
+              <option value="OUT">❌ Out of Stock (0)</option>
+              <option value="HEALTHY">✅ Healthy Stock</option>
+            </select>
+
+            <!-- Sort By dropdown -->
+            <select class="filter-select" id="productSortSelect" aria-label="Sort Products">
+              <option value="name-asc">Sort: Name (A to Z)</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="stock-low">Stock: Low to High</option>
+            </select>
+          </div>
+
+          <div class="toolbar-right-buttons">
+            <button class="btn-secondary-action" onclick="exportProductsToCSV()">
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Export CSV
+            </button>
+            <button class="btn-primary-action" onclick="openAddProductModal()">
+              <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              + Add Product
+            </button>
+          </div>
+
+          <!-- Category Filter Pills Bar -->
+          <div class="filter-pills-bar">
+            <button class="filter-pill active" data-category="ALL">All Categories</button>
+            <button class="filter-pill" data-category="Staples & Grains">🌾 Staples & Grains</button>
+            <button class="filter-pill" data-category="Edible Oils">🌻 Edible Oils</button>
+            <button class="filter-pill" data-category="Dairy & Bakery">🧈 Dairy & Bakery</button>
+            <button class="filter-pill" data-category="Snacks & Beverages">🍪 Snacks & Tea</button>
+            <button class="filter-pill" data-category="Spices & Masalas">🌶️ Spices & Masalas</button>
+            <button class="filter-pill" data-category="Personal & Home Care">🧼 Home & Personal Care</button>
+          </div>
+        </div>
+
+        <!-- Products Table Container -->
+        <div class="kirana-card">
+          <div class="card-header-flex" style="margin-bottom: 0.75rem;">
+            <div class="card-title-group">
+              <h3 id="productsCountDisplay">Showing 16 of 16 Products</h3>
+            </div>
+            <div style="font-size: 0.75rem; color: var(--slate-500);">
+              Use <strong>+ / -</strong> buttons to instantly adjust shelf stock count
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="kirana-table">
+              <thead>
+                <tr>
+                  <th>Product & Pack Size</th>
+                  <th>Category</th>
+                  <th>Selling Price / Margin</th>
+                  <th>Shelf Stock</th>
+                  <th>Reorder Level</th>
+                  <th>Status</th>
+                  <th>Distributor / Supplier</th>
+                  <th style="text-align: right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody">
+                <!-- Rendered dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 3: QUICK BILLING & SALES (POINT OF SALE - POS)
+           ================================================================ -->
+      <section class="page-view" id="view-sales">
+        <div class="pos-wrapper">
+          
+          <!-- POS Left Panel: Product Catalog Picker -->
+          <div class="pos-catalog-panel">
+            <div class="pos-search-header">
+              <div class="pos-search-input">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" id="posCatalogSearchInput" placeholder="Search by name or type barcode...">
+              </div>
+              <button class="btn-barcode-scan" onclick="simulateBarcodeScan()" title="Simulate Barcode Scanner">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+                Scan Gun
+              </button>
+            </div>
+
+            <!-- Category Filter for POS -->
+            <div class="filter-pills-bar" style="margin-bottom: 1rem;">
+              <button class="filter-pill active" data-pos-cat="ALL">All Items</button>
+              <button class="filter-pill" data-pos-cat="Staples & Grains">Staples</button>
+              <button class="filter-pill" data-pos-cat="Edible Oils">Oils</button>
+              <button class="filter-pill" data-pos-cat="Dairy & Bakery">Dairy</button>
+              <button class="filter-pill" data-pos-cat="Snacks & Beverages">Snacks</button>
+              <button class="filter-pill" data-pos-cat="Spices & Masalas">Spices</button>
+              <button class="filter-pill" data-pos-cat="Personal & Home Care">Home Care</button>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="pos-grid" id="posCatalogGrid">
+              <!-- Rendered dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- POS Right Panel: Active Bill / Cart Slip -->
+          <div class="pos-cart-panel">
+            <div class="cart-header">
+              <div class="cart-title-block">
+                <h3>Active Store Bill</h3>
+                <div class="invoice-number-tag">Counter Terminal #1</div>
+              </div>
+              <button style="font-size: 0.74rem; color: var(--danger-600); font-weight: 700;" onclick="clearPOSCart()">Clear All</button>
+            </div>
+
+            <!-- Customer Bar -->
+            <div class="cart-customer-bar">
+              <input type="text" class="cust-name" id="posCustomerName" placeholder="Customer Name (Optional)">
+              <input type="tel" class="cust-phone" id="posCustomerPhone" placeholder="Mobile # (for SMS)">
+            </div>
+
+            <!-- Cart Items Container -->
+            <div class="cart-items-container" id="posCartItemsContainer">
+              <!-- Rendered via JS -->
+            </div>
+
+            <!-- Bill Calculation Summary & Payment Mode -->
+            <div class="cart-summary-block">
+              <div class="summary-row">
+                <span>Subtotal (<span id="posCartItemCount">0 items</span>):</span>
+                <span id="posCartSubtotal">₹0.00</span>
+              </div>
+              <div class="summary-row">
+                <span>Store Discount / Khata Round-off:</span>
+                <span style="color: var(--success-600); font-weight: 700;">-₹0.00</span>
+              </div>
+              <div class="summary-row grand-total">
+                <span>Total Amount:</span>
+                <span class="amount" id="posCartGrandTotal">₹0.00</span>
+              </div>
+
+              <!-- Payment Mode Selector -->
+              <div style="font-size: 0.72rem; font-weight: 700; color: var(--slate-600); margin-bottom: 0.4rem; text-transform: uppercase;">
+                Select Payment Mode:
+              </div>
+              <div class="payment-mode-selector">
+                <button class="btn-payment-option active" data-mode="UPI" onclick="setPOSPaymentMode('UPI')">
+                  <span>📱 UPI / QR</span>
+                  <span style="font-size: 0.65rem; color: var(--slate-500);">GPay / PhonePe</span>
+                </button>
+                <button class="btn-payment-option" data-mode="Cash" onclick="setPOSPaymentMode('Cash')">
+                  <span>💵 Cash</span>
+                  <span style="font-size: 0.65rem; color: var(--slate-500);">Counter Till</span>
+                </button>
+                <button class="btn-payment-option" data-mode="Khata" onclick="setPOSPaymentMode('Khata')">
+                  <span>📒 Udhar / Khata</span>
+                  <span style="font-size: 0.65rem; color: var(--slate-500);">Credit Ledger</span>
+                </button>
+              </div>
+
+              <!-- Complete Sale Button -->
+              <button class="btn-complete-sale" id="btnCompleteSale" onclick="completeSaleTransaction()" disabled>
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                Complete Sale & Print Cash Memo
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 4: ANALYTICS & DEMAND INSIGHTS
+           ================================================================ -->
+      <section class="page-view" id="view-analytics">
+        <div class="analytics-header-controls">
+          <div class="card-title-group">
+            <h3>Store Performance & Demand Forecasting</h3>
+            <p>Heuristic sales velocity and product margin analytics for kirana MSMEs</p>
+          </div>
+          <div class="period-switcher">
+            <button class="period-btn">Today</button>
+            <button class="period-btn active">This Week</button>
+            <button class="period-btn">This Month</button>
+            <button class="period-btn">Quarterly</button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Summary Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card sales">
+            <span class="kpi-label">Average Daily Turnover</span>
+            <div class="kpi-value">₹19,250</div>
+            <span class="kpi-trend positive">↑ 14.2% vs last month</span>
+          </div>
+          <div class="kpi-card inventory">
+            <span class="kpi-label">Highest Revenue Category</span>
+            <div class="kpi-value" style="font-size: 1.35rem;">🌾 Staples & Grains</div>
+            <span class="kpi-trend positive">38.4% of total sales</span>
+          </div>
+          <div class="kpi-card products">
+            <span class="kpi-label">Udhar / Khata Collection</span>
+            <div class="kpi-value">94.8%</div>
+            <span class="kpi-trend positive">₹4,200 pending balance</span>
+          </div>
+          <div class="kpi-card alerts">
+            <span class="kpi-label">Projected Monthly GMV</span>
+            <div class="kpi-value">₹5,75,000</div>
+            <span class="kpi-trend positive">On track for Diwali season</span>
+          </div>
+        </div>
+
+        <!-- Charts Row: 7-Day Revenue Trend + Category Margins -->
+        <div class="charts-grid-row">
+          <div class="chart-container-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3>7-Day Sales & Profit Margin Progression</h3>
+                <p>Daily turnover in INR compared with gross margin</p>
+              </div>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="weeklyTrendsChart"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-container-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3>Gross Margin (%) by Category</h3>
+                <p>Profit spread across product lines</p>
+              </div>
+            </div>
+            <div class="chart-canvas-wrapper">
+              <canvas id="marginBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Bestsellers Leaderboard + AI Demand Insights -->
+        <div class="overview-bottom-grid">
+          <!-- Bestsellers Leaderboard -->
+          <div class="kirana-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3>🏆 Best-Selling High-Velocity Products</h3>
+                <p>Top items ranked by sales volume & total revenue</p>
+              </div>
+            </div>
+            <div id="analyticsBestsellersList">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- AI-Assisted Demand Insights & Heuristics -->
+          <div class="kirana-card">
+            <div class="card-header-flex">
+              <div class="card-title-group">
+                <h3 style="color: var(--primary-700);">
+                  💡 Kirana Demand Insights & Recommendations
+                </h3>
+                <p>Automated heuristics based on local purchasing patterns</p>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
+              <div class="insight-card">
+                <div class="insight-tag">Spike Alert • Festive Cycle</div>
+                <div class="insight-title">Weekend Surge Predicted for Tea & Snacks</div>
+                <div class="insight-desc">Taj Mahal Tea and Parle-G sell 2.3x faster between Friday evening and Sunday. Stock is currently at 11 units. Suggest buffer of +15 units.</div>
+                <div class="insight-badge-footer">
+                  <span>Confidence: 91%</span>
+                  <a href="javascript:void(0)" onclick="navigateView('wholesaler')" style="color: var(--primary-600);">View Wholesaler Pool →</a>
+                </div>
+              </div>
+
+              <div class="insight-card opportunity">
+                <div class="insight-tag" style="color: var(--success-700);">Mandi Price Fluctuation</div>
+                <div class="insight-title">Edible Oil Wholesale Mandi Dip (-₹4/L)</div>
+                <div class="insight-desc">APMC Pune Market Yard reports bulk sunflower oil price reduction. Optimal window to join Warje Market pool order for 15L bulk tins.</div>
+                <div class="insight-badge-footer">
+                  <span>Potential Saving: ₹2,940</span>
+                  <a href="javascript:void(0)" onclick="navigateView('wholesaler')" style="color: var(--success-700);">Join Bulk PO →</a>
+                </div>
+              </div>
+
+              <div class="insight-card warning">
+                <div class="insight-tag" style="color: var(--warning-700);">Dead Stock Caution</div>
+                <div class="insight-title">Slow Turnover on High-Ticket Toiletries</div>
+                <div class="insight-desc">Dettol 250ml velocity has slowed to 0.4 units/day. Consider bundling with Vim Dishwash bar at ₹175 combo price to stimulate velocity.</div>
+                <div class="insight-badge-footer">
+                  <span>Velocity: 0.4x/day</span>
+                  <span style="color: var(--warning-700);">Action: Bundle Promo</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 5: WHOLESALER NETWORK & B2B RESTOCKING
+           ================================================================ -->
+      <section class="page-view" id="view-wholesaler">
+        <!-- Wholesaler Group Buying Banner -->
+        <div class="wholesaler-banner">
+          <div>
+            <h2>Wholesaler Network & Kirana Demand Aggregator</h2>
+            <p>Pool procurement orders with 15+ neighborhood kirana stores in Warje-Kothrud to unlock Tier-1 distributor bulk discounts (10% to 18% savings).</p>
+          </div>
+          <button class="btn-white-solid" onclick="generateCombinedPurchaseOrder()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Generate Combined PO
+          </button>
+        </div>
+
+        <!-- 1. Active Community Group Buying Pools -->
+        <div class="card-title-group" style="margin-bottom: 1rem;">
+          <h3>Active Retailer Demand Pools (Warje Pin Code 411058 Cluster)</h3>
+          <p>Click "Join Pool" to add your store's demand to the active bulk order</p>
+        </div>
+        <div class="pool-orders-grid" id="wholesalerPoolCardsContainer">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- 2. Aggregated Store Stock Shortages -->
+        <div class="kirana-card" style="margin-bottom: 1.5rem;">
+          <div class="card-header-flex">
+            <div class="card-title-group">
+              <h3>🚨 Current Store Shortages & Recommended Restocking</h3>
+              <p>Items currently below reorder threshold recommended for next supplier delivery</p>
+            </div>
+            <button class="btn-primary-action" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;" onclick="generateCombinedPurchaseOrder()">
+              Create Purchase Order
+            </button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="kirana-table">
+              <thead>
+                <tr>
+                  <th style="width: 40px;"><input type="checkbox" checked aria-label="Select all shortages"></th>
+                  <th>Product & SKU</th>
+                  <th>Current Stock</th>
+                  <th>Reorder Level</th>
+                  <th>Recommended Order</th>
+                  <th>Estimated Cost & Supplier</th>
+                </tr>
+              </thead>
+              <tbody id="wholesalerShortageTableBody">
+                <!-- Rendered dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. Verified Wholesaler & Mandi Directory -->
+        <div class="card-title-group" style="margin-bottom: 1rem;">
+          <h3>Verified Mandi Wholesalers & FMCG Distributors</h3>
+          <p>Local suppliers with established credit terms and direct store delivery</p>
+        </div>
+        <div class="wholesaler-directory-grid" id="wholesalerDirectoryContainer">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </section>
+
+      <!-- ================================================================
+           VIEW 6: AI ASSISTANT (CAMERA VISION & VERNACULAR VOICE PROTOTYPE)
+           ================================================================ -->
+      <section class="page-view" id="view-ai-assistant">
+        <!-- Prototype Notice Banner -->
+        <div class="ai-prototype-banner">
+          <div>
+            <div class="prototype-tag-pill">✨ Kirana Smart Copilot • Interactive Prototype</div>
+            <h2 style="font-size: 1.35rem; font-weight: 800; margin-bottom: 0.35rem;">Next-Gen Camera Vision & Local-Language Voice Assistant</h2>
+            <p style="font-size: 0.85rem; color: #e0e7ff; max-width: 650px;">
+              Designed specifically for fast-paced kirana retail counters: point smartphone or webcam to instantly identify packaged goods, or speak naturally in Hindi, Marathi, or Hinglish to bill items.
+            </p>
+          </div>
+          <div style="background: rgba(255, 255, 255, 0.15); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.25);">
+            <div style="font-weight: 800; margin-bottom: 2px;">⚡ PROTOTYPE STATUS</div>
+            <div>Fast Inference • Local Vocabulary Ready</div>
+          </div>
+        </div>
+
+        <!-- Prototype Grid: Left = Vision AI, Right = Vernacular Voice -->
+        <div class="ai-prototype-grid">
+          
+          <!-- Module A: Camera Product Detection Prototype -->
+          <div class="vision-scanner-box">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;">
+              <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
+                📷 Camera Product Detection Viewfinder
+              </h3>
+              <span style="font-size: 0.72rem; color: #38bdf8; font-family: var(--font-mono); font-weight: 700;">60 FPS SIMULATED</span>
+            </div>
+
+            <!-- Optical Viewfinder Frame -->
+            <div class="camera-viewfinder-frame">
+              <div class="scanner-laser-line"></div>
+              
+              <!-- Bounding Box Simulated Overlay -->
+              <div class="bounding-box-overlay" id="visionBoundingBox" style="display: none;">
+                <span class="box-confidence-label" id="visionConfidenceLabel">Aashirvaad Atta [98.4%]</span>
+                <span style="align-self: flex-end; font-size: 0.65rem; color: #38bdf8; font-family: var(--font-mono);">BARCODE DETECTED</span>
+              </div>
+
+              <div style="text-align: center; color: #94a3b8; pointer-events: none;">
+                <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-bottom: 0.5rem; opacity: 0.6;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                <p style="font-size: 0.85rem; font-weight: 600;">Point Camera at Item or Select a Preset Sample</p>
+                <p style="font-size: 0.72rem; color: #64748b;">Simulates OpenCV / YOLOv8 Kirana Model</p>
+              </div>
+            </div>
+
+            <!-- Sample Detection Buttons -->
+            <div style="font-size: 0.75rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.4rem;">
+              Click to Simulate Camera Detections:
+            </div>
+            <div class="camera-controls-row">
+              <button class="btn-sample-detect" onclick="simulateVisionDetection('atta')">
+                🌾 Scan Atta 5kg Pouch
+              </button>
+              <button class="btn-sample-detect" onclick="simulateVisionDetection('maggi')">
+                🍜 Scan Maggi Pack
+              </button>
+              <button class="btn-sample-detect" onclick="simulateVisionDetection('dettol')">
+                🧴 Scan Dettol Bottle
+              </button>
+            </div>
+
+            <!-- Detected Details Card -->
+            <div class="detected-item-details-card" id="visionDetectedDetails">
+              <div style="font-size: 0.8rem; color: #94a3b8;">
+                Ready to detect. Click any sample above to simulate camera capture.
+              </div>
+            </div>
+          </div>
+
+          <!-- Module B: Vernacular Voice Command Copilot -->
+          <div class="voice-copilot-box">
+            <div>
+              <div class="card-header-flex" style="margin-bottom: 0.75rem;">
+                <div class="card-title-group">
+                  <h3>🎙️ Vernacular Voice Command Copilot</h3>
+                  <p>Voice-assisted hands-free billing for shopkeepers</p>
+                </div>
+              </div>
+
+              <!-- Language selector -->
+              <div style="font-size: 0.74rem; font-weight: 700; color: var(--slate-600); margin-bottom: 0.4rem;">
+                Supported Local Languages:
+              </div>
+              <div class="language-selector-pills" id="voiceLanguagePills">
+                <button class="lang-pill active" data-lang="Hindi" onclick="selectVoiceLanguage('Hindi')">हिंदी (Hindi)</button>
+                <button class="lang-pill" data-lang="Marathi" onclick="selectVoiceLanguage('Marathi')">मराठी (Marathi)</button>
+                <button class="lang-pill" data-lang="Hinglish" onclick="selectVoiceLanguage('Hinglish')">Hinglish</button>
+                <button class="lang-pill" data-lang="English" onclick="selectVoiceLanguage('English')">English</button>
+                <button class="lang-pill" data-lang="Tamil" onclick="selectVoiceLanguage('Tamil')">தமிழ் (Tamil)</button>
+                <button class="lang-pill" data-lang="Gujarati" onclick="selectVoiceLanguage('Gujarati')">ગુજરાતી (Gujarati)</button>
+              </div>
+
+              <!-- Animated Mic Area -->
+              <div class="mic-visualization-area">
+                <button class="big-mic-button" id="aiMicButton" onclick="simulateVoiceQuery(0)" title="Click to speak">
+                  <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                </button>
+                <div class="soundwave-bars">
+                  <div class="soundwave-bar"></div>
+                  <div class="soundwave-bar"></div>
+                  <div class="soundwave-bar"></div>
+                  <div class="soundwave-bar"></div>
+                  <div class="soundwave-bar"></div>
+                </div>
+                <div style="font-size: 0.78rem; font-weight: 700; color: var(--slate-600); margin-top: 0.5rem;" id="voiceMicInstructionText">
+                  Click Mic or select a realistic Kirana voice phrase below:
+                </div>
+              </div>
+
+              <!-- Quick Voice Command Samples -->
+              <div class="sample-voice-chips" id="voiceSamplesContainer">
+                <div class="voice-sample-chip" onclick="simulateVoiceQuery(0)">
+                  <span>🗣️ "दो पैकेट आशीर्वाद आटा और एक तेल बेचो"</span>
+                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Record Sale →</span>
+                </div>
+                <div class="voice-sample-chip" onclick="simulateVoiceQuery(1)">
+                  <span>🗣️ "टाटा नमक का स्टॉक कितना बचा है?"</span>
+                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Check Stock →</span>
+                </div>
+                <div class="voice-sample-chip" onclick="simulateVoiceQuery(2)">
+                  <span>🗣️ "आज का टोटल गल्ला कितना हुआ?"</span>
+                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Today's GMV →</span>
+                </div>
+                <div class="voice-sample-chip" onclick="simulateVoiceQuery(3)">
+                  <span>🗣️ "MDH देगी मिर्च का नया भाव 85 रुपया करो"</span>
+                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Update Price →</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Transcript & Processed Intent Card -->
+            <div class="ai-dialog-transcript-card" id="voiceTranscriptCard">
+              <div class="transcript-header">Processed Vernacular Voice Input</div>
+              <div style="font-size: 0.85rem; color: var(--slate-500);">
+                Click any phrase above to see real-time natural language intent parsing and action execution.
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ====================================================================
+     MODAL 1: ADD / EDIT PRODUCT DIALOG
+     ==================================================================== -->
+<div class="modal-backdrop" id="productModalBackdrop">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="productModalTitle">Add New Product to Kirana Inventory</h3>
+      <button class="modal-close-btn" onclick="closeProductModal()">✕</button>
+    </div>
+    <form id="productForm">
+      <div class="modal-body">
+        <input type="hidden" id="prodId">
+        
+        <div class="form-group">
+          <label for="prodName">Product Brand & Name *</label>
+          <input type="text" id="prodName" class="form-control" placeholder="e.g. Aashirvaad Shudh Chakki Atta" required>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodPackSize">Pack Size / Weight</label>
+            <input type="text" id="prodPackSize" class="form-control" placeholder="e.g. 5 kg, 1 Litre, 70g">
+          </div>
+          <div class="form-group">
+            <label for="prodCategory">Category *</label>
+            <select id="prodCategory" class="form-control" required>
+              <option value="Staples & Grains">Staples & Grains</option>
+              <option value="Edible Oils">Edible Oils</option>
+              <option value="Dairy & Bakery">Dairy & Bakery</option>
+              <option value="Snacks & Beverages">Snacks & Beverages</option>
+              <option value="Spices & Masalas">Spices & Masalas</option>
+              <option value="Personal & Home Care">Personal & Home Care</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodSku">SKU Code</label>
+            <input type="text" id="prodSku" class="form-control" placeholder="e.g. SKU-ATT-001">
+          </div>
+          <div class="form-group">
+            <label for="prodBarcode">Barcode (EAN-13)</label>
+            <input type="text" id="prodBarcode" class="form-control" placeholder="e.g. 8901030882104">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodCostPrice">Purchase / Cost Price (₹) *</label>
+            <input type="number" id="prodCostPrice" step="0.5" class="form-control" placeholder="215.00" required>
+          </div>
+          <div class="form-group">
+            <label for="prodSellingPrice">Selling Price / MRP (₹) *</label>
+            <input type="number" id="prodSellingPrice" step="0.5" class="form-control" placeholder="245.00" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodStock">Current Shelf Stock *</label>
+            <input type="number" id="prodStock" class="form-control" placeholder="10" required>
+          </div>
+          <div class="form-group">
+            <label for="prodUnit">Unit (Pouch, kg, Packet, Box)</label>
+            <input type="text" id="prodUnit" class="form-control" placeholder="Pouch" required>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="prodReorderLevel">Reorder Alert Threshold</label>
+            <input type="number" id="prodReorderLevel" class="form-control" placeholder="10" value="10">
+          </div>
+          <div class="form-group">
+            <label for="prodSupplier">Supplier / Wholesaler</label>
+            <input type="text" id="prodSupplier" class="form-control" placeholder="e.g. Metro Cash & Carry">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary-action" onclick="closeProductModal()">Cancel</button>
+        <button type="submit" class="btn-primary-action">Save Product Details</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ====================================================================
+     MODAL 2: CASH MEMO & TAX INVOICE PRINT PREVIEW
+     ==================================================================== -->
+<div class="modal-backdrop" id="receiptModalBackdrop">
+  <div class="modal-card" style="max-width: 480px;">
+    <div class="modal-header">
+      <h3>Store Cash Memo</h3>
+      <button class="modal-close-btn" onclick="closeReceiptModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="receipt-printable-box" id="receiptPrintContent">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-secondary-action" onclick="closeReceiptModal()">Close</button>
+      <button type="button" class="btn-primary-action" onclick="printReceipt()">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        Print Memo
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================================
+     MODAL 3: GLOBAL OMNIBAR SEARCH (CTRL + K)
+     ==================================================================== -->
+<div class="modal-backdrop" id="omnibarModalBackdrop" onclick="if(event.target === this) closeOmnibar()">
+  <div class="modal-card" style="max-width: 580px; margin-top: 5vh; align-self: flex-start;">
+    <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--slate-200); display: flex; align-items: center; gap: 0.75rem;">
+      <svg width="20" height="20" fill="none" stroke="var(--slate-400)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input type="text" id="omnibarInput" placeholder="Search catalog items, quick billing, or navigation..." style="border: none; outline: none; font-size: 1rem; width: 100%; color: var(--slate-900);">
+      <span class="search-shortcut-badge">ESC to close</span>
+    </div>
+    <div class="omnibar-modal-results" id="omnibarResultsContainer">
+      <!-- Populated via JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================================
+     MODAL 4: STORE LOCATION & PROFILE SETTINGS
+     ==================================================================== -->
+<div class="modal-backdrop" id="locationModalBackdrop">
+  <div class="modal-card" style="max-width: 480px;">
+    <div class="modal-header">
+      <h3>Store Location & Settings</h3>
+      <button class="modal-close-btn" onclick="closeLocationModal()">✕</button>
+    </div>
+    <form id="locationForm" onsubmit="saveLocationForm(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="inputStoreName">Store Name</label>
+          <input type="text" id="inputStoreName" class="form-control" value="Lakshmi Kirana & Gen." required>
+        </div>
+
+        <div class="form-group">
+          <label for="inputStoreLocation">Store Location / City</label>
+          <input type="text" id="inputStoreLocation" class="form-control" value="Jodhpur, Rajasthan" required>
+        </div>
+
+        <div style="margin: 0.85rem 0;">
+          <button type="button" class="btn-secondary-action" style="width: 100%; justify-content: center;" onclick="detectUserLocation(false)">
+            🎯 Auto-Detect My Current Location
+          </button>
+        </div>
+
+        <div style="font-size: 0.74rem; color: var(--slate-600); line-height: 1.4; background: var(--slate-50); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--slate-200);">
+          📍 <strong>Active detected location:</strong> <span id="detectedLocationInfo" style="font-weight: 700; color: var(--primary-700);">Jodhpur, Rajasthan, India</span>.
+          <div style="margin-top: 4px; font-size: 0.7rem; color: var(--slate-500);">Auto-detect reads browser GPS or network IP to tailor local kirana supply & mandi demand.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary-action" onclick="closeLocationModal()">Cancel</button>
+        <button type="submit" class="btn-primary-action">Save Location</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Global Toast Notification Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Application Script -->
+<script src="script.js"></script>
 </body>
 </html>

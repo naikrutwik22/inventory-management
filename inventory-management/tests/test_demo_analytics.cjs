@@ -1,0 +1,57 @@
+// Exercise the actual file and the same calculation function used by Analytics.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {buildLocalDemoReport}=require('../frontend/demo-analytics.js');
+const data=JSON.parse(fs.readFileSync(path.join(__dirname,'../frontend/data/analytics-demo-sales.json'),'utf8'));
+const expected=JSON.parse(fs.readFileSync(path.join(__dirname,'demo_data_results.json'),'utf8'));
+const now=new Date('2026-11-20T15:00:00Z');
+const full=buildLocalDemoReport(data,{period:'all',group:'month',dataset:'demo'},now);
+assert.equal(full.summary.orders,1500);
+assert.equal(full.source.is_demo,true);
+assert.equal(full.source.storage,'local_demo_file');
+assert.equal(full.summary.revenue,expected.revenue);
+assert.equal(full.summary.discounts,expected.discounts);
+assert.equal(full.summary.net_gross_profit,expected.simulated_net_gross_profit);
+assert.equal(full.summary.items_sold,expected.units);
+assert.equal(full.products.length,expected.products);
+assert.equal(full.payments.length,4);
+assert.equal(full.weekdays.length,7);
+assert.equal(full.trends.length,19);
+assert.equal(full.categories.length,6);
+assert.equal(full.zero_sales.length,0);
+assert.equal(Math.round(full.payments.reduce((a,r)=>a+r.revenue,0)*100),Math.round(expected.revenue*100));
+assert.equal(Math.round(full.categories.reduce((a,r)=>a+r.gross_revenue,0)*100),Math.round((expected.revenue+expected.discounts)*100));
+assert.equal(buildLocalDemoReport(data,{period:'all',group:'day'},now).trends.length,540);
+for(const period of ['today','yesterday','7d','30d','month','previous_month','year','previous_year']){
+  const report=buildLocalDemoReport(data,{period},now);
+  assert.ok(report.summary.orders>0,period+' must contain demo observations');
+  assert.ok(report.summary.orders<1500,period+' must filter observations');
+}
+const custom=buildLocalDemoReport(data,{period:'custom',start:'2026-11-01',end:'2026-11-20',group:'day'},now);
+assert.equal(custom.summary.orders,buildLocalDemoReport(data,{period:'month'},now).summary.orders);
+assert.equal(custom.trends.length,20);
+assert.equal(buildLocalDemoReport(data,{period:'custom',start:'2000-01-01',end:'2000-01-02'},now).summary.orders,0);
+assert.throws(()=>buildLocalDemoReport(data,{period:'custom',start:'2026-02-30',end:'2026-03-01'},now));
+assert.throws(()=>buildLocalDemoReport(data,{period:'invalid'},now));
+assert.throws(()=>buildLocalDemoReport({...data,is_demo:false},{},now));
+assert.throws(()=>buildLocalDemoReport(data,{group:'invalid'},now));
+const before=JSON.stringify(data);
+buildLocalDemoReport(data,{period:'today'},now);
+assert.equal(JSON.stringify(data),before,'Filtering must not modify source records');
+// Execute the real UI renderer with a tiny DOM harness; no browser automation.
+const vm=require('node:vm');
+const elements=new Map();
+const get=id=>{if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',value:'',classList:{toggle(){}},parentElement:{querySelector(){return null;}}});return elements.get(id);};
+const document={getElementById:get,querySelectorAll(){return [];}};
+const context={document,console,Number,Map,Set,JSON,Date,Intl,URLSearchParams,location:{search:'?pos_dataset=demo'},matchMedia(){return {matches:true};},Chart:function(canvas,config){this.config=config;this.destroy=()=>{};}};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../frontend/analytics.js'),'utf8'),context);
+vm.runInContext('BI.pos='+JSON.stringify(full)+';biRenderPos();',context);
+assert.equal(get('biPosTitle').textContent,'Demo sales performance');
+assert.equal(get('biPosSource').textContent,'DEMO · local synthetic · INR');
+assert.match(get('biPosContent').innerHTML,/1,500/);
+assert.match(get('biPosContent').innerHTML,/Simulated receipt revenue/);
+assert.match(get('biPosContent').innerHTML,/LOCAL DATASET/);
+assert.match(get('biSalesTable').innerHTML,/Simulated gross profit/);
+console.log(JSON.stringify({result:'passed',receipts:full.summary.orders,months:full.trends.length,days:540,categories:full.categories.length,methods:full.payments.length,summary:full.summary,uiRenderer:'passed'},null,2));

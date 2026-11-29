@@ -6,16 +6,14 @@
   <title>VyaparAI Kirana — AI-Assisted Inventory & Logistics Management</title>
   <meta name="description" content="Web-based AI-assisted inventory and logistics management system for kirana stores and MSMEs.">
   
-  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
-  <!-- Chart.js for Business Analytics & Trends -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  
+  <!-- Local Chart.js + system font fallbacks keep the presentation usable offline. -->
+  <script src="vendor/chart.umd.js"></script>
+
   <!-- Stylesheet -->
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="analytics.css">
+  <link rel="stylesheet" href="demand-forecasting.css?v=20261123-workspace-2">
+  <link rel="stylesheet" href="copilot.css?v=20261129-guardrail-po">
 </head>
 <body>
 
@@ -73,7 +71,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
         </svg>
         <span>Products & Stock</span>
-        <span class="nav-badge primary">42</span>
+        <span class="nav-badge primary" id="sidebarProductCount">135</span>
       </button>
 
       <button class="nav-item" data-view="sales" id="navItemSales">
@@ -93,6 +91,12 @@
         <span>Analytics & Trends</span>
       </button>
 
+      <button class="nav-item" data-view="forecasting" id="navItemForecasting">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v16h16M7 14l4-4 4 2 5-7m-5 0h5v5"/></svg>
+        <span>Demand Forecasting</span>
+        <span class="nav-badge primary">ML</span>
+      </button>
+
       <button class="nav-item" data-view="wholesaler" id="navItemWholesaler">
         <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
@@ -106,7 +110,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
         </svg>
         <span>AI Copilot</span>
-        <span class="nav-badge prototype">Prototype</span>
+        <span class="nav-badge primary">Data</span>
       </button>
     </nav>
 
@@ -130,6 +134,7 @@
        2. TOP BAR & MAIN APPLICATION SHELL
        ==================================================================== -->
   <div class="app-main">
+    <div id="presentationBanner" class="presentation-banner" hidden><strong>Presentation sandbox</strong><span>Editable sample inventory & receipts · genuine Favorita history · local data only</span></div>
     
     <!-- Topbar Header -->
     <header class="app-topbar">
@@ -480,9 +485,9 @@
                 <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <input type="text" id="posCatalogSearchInput" placeholder="Search by name or type barcode...">
               </div>
-              <button class="btn-barcode-scan" onclick="simulateBarcodeScan()" title="Simulate Barcode Scanner">
+              <button class="btn-barcode-scan" onclick="focusBarcodeEntry()" title="Focus barcode or SKU entry for a USB reader">
                 <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
-                Scan Gun
+                Barcode entry
               </button>
             </div>
 
@@ -552,6 +557,10 @@
                   <span>💵 Cash</span>
                   <span style="font-size: 0.65rem; color: var(--slate-500);">Counter Till</span>
                 </button>
+                <button class="btn-payment-option" data-mode="Card" onclick="setPOSPaymentMode('Card')">
+                  <span>💳 Card / POS</span>
+                  <span style="font-size: 0.65rem; color: var(--slate-500);">Debit / Credit</span>
+                </button>
                 <button class="btn-payment-option" data-mode="Khata" onclick="setPOSPaymentMode('Khata')">
                   <span>📒 Udhar / Khata</span>
                   <span style="font-size: 0.65rem; color: var(--slate-500);">Credit Ledger</span>
@@ -573,129 +582,32 @@
            VIEW 4: ANALYTICS & DEMAND INSIGHTS
            ================================================================ -->
       <section class="page-view" id="view-analytics">
-        <div class="analytics-header-controls">
-          <div class="card-title-group">
-            <h3>Store Performance & Demand Forecasting</h3>
-            <p>Heuristic sales velocity and product margin analytics for kirana MSMEs</p>
-          </div>
-          <div class="period-switcher">
-            <button class="period-btn">Today</button>
-            <button class="period-btn active">This Week</button>
-            <button class="period-btn">This Month</button>
-            <button class="period-btn">Quarterly</button>
-          </div>
+        <div class="ax-hero"><div><div class="ax-eyebrow"><span class="ax-live-dot"></span> VYAPARAI / BUSINESS INTELLIGENCE</div><h2>Your store, understood.</h2><p>Inventory economics, actual counter sales and historical retail patterns.</p></div><div class="ax-actions"><button class="ax-button" id="biRefresh">↻ Refresh data</button><button class="ax-button ax-button-primary" id="biExport">↓ Export products</button></div></div>
+        <div class="bi-source-key"><span><i></i>Operational inventory · products</span><span><i></i>POS receipts · real / demo</span><span><i></i>Historical benchmark · Favorita</span></div>
+        <nav class="bi-section-nav" aria-label="Analytics sections"><a href="#biOverview">Business overview</a><a href="#biProfitability">Product profitability</a><a href="#biPerformance">Product performance</a><a href="#biHealth">Inventory health</a><a href="#biCategories">Category analytics</a><a href="#biFavorita">Favorita historical insights</a><a href="#biRestock">Restocking insights</a></nav>
+        <form id="biInventoryFilters" class="ax-filter-panel bi-filter-panel"><div class="ax-filter-heading"><div><strong>Operational inventory filters</strong><span>Source: MongoDB products · independent of historical & POS dates</span></div><button type="reset" class="ax-text-button">Reset filters</button></div><div class="bi-filter-grid"><label>Search catalogue<input name="search" type="search" placeholder="Product name, SKU, category, supplier…" maxlength="150"></label><label>Category<select name="category"><option value="">All categories</option></select></label><label>Product<select name="product"><option value="">All products</option></select></label><label>Supplier<select name="supplier"><option value="">All suppliers</option></select></label><label>Profitability<select name="margin"><option value="all">All margins</option><option value="positive">Positive margin</option><option value="negative">Negative margin</option><option value="invalid">Zero / invalid prices</option></select></label><label>Stock status<select name="stock"><option value="all">All stock</option><option value="low">At / below reorder level</option><option value="out">Out of stock</option><option value="healthy">Healthy stock</option></select></label></div><div class="ax-filter-footer"><span id="biInventoryActive" class="bi-active">All operational products</span><button type="submit" class="ax-button ax-button-primary">Apply filters →</button></div></form>
+        <div id="biInventoryMessage" class="ax-message" role="status" aria-live="polite">Loading operational inventory from MongoDB…</div>
+        <div id="biInventoryTop">
+          <section id="biOverview" class="bi-section"><div class="bi-section-heading"><div><span class="ax-overline">01 / BUSINESS OVERVIEW</span><h3>The economics of your inventory</h3></div><span class="bi-source-tag">products · INR</span></div><div class="ax-kpis bi-kpis" id="biKpis"></div><div id="biCoverage" class="bi-note"></div></section>
+          <section id="biProfitability" class="bi-section"><div class="bi-section-heading"><div><span class="ax-overline">02 / PRODUCT PROFITABILITY</span><h3>Know what each product contributes</h3><p>Potential economics of current inventory. These figures are not realized profit.</p></div><span class="bi-source-tag">products · price & stock</span></div><div class="ax-chart-grid"><article class="ax-card"><div class="ax-card-heading"><div><h3>Top 10 by potential inventory profit</h3><p>Stock × (selling price − cost price)</p></div><button class="ax-icon-button" data-bi-download="biPotentialChart" aria-label="Download potential profit chart">↓</button></div><div class="bi-canvas"><canvas id="biPotentialChart" aria-label="Top products by potential inventory profit" role="img"></canvas></div></article><article class="ax-card"><div class="ax-card-heading"><div><h3>Profit per unit comparison</h3><p>Selling price − cost price · highest 10</p></div><button class="ax-icon-button" data-bi-download="biUnitChart" aria-label="Download profit per unit chart">↓</button></div><div class="bi-canvas"><canvas id="biUnitChart" aria-label="Profit per unit comparison" role="img"></canvas></div></article></div><article class="ax-card"><div class="ax-card-heading"><div><h3>Four ways to rank profitability</h3><p>Top 10 in each ranking · click a heading below to change the measure</p></div></div><div class="ax-segment bi-ranking-tabs" id="biRankingTabs"><button data-rank="gross_margin" class="active">Highest gross margin</button><button data-rank="profit_per_unit">Highest profit / unit</button><button data-rank="potential_profit">Highest potential profit</button><button data-rank="inventory_value">Highest inventory cost value</button></div><div id="biRankingTable" class="ax-table-scroll"></div><p class="ax-help">Gross margin = profit ÷ selling price. Markup = profit ÷ cost price. Undefined percentages and unknown prices display “—”.</p></article><article class="ax-card bi-catalogue-table"><div class="ax-card-heading"><div><h3>Product profitability catalogue</h3><p>Every matching product, with explicit price coverage</p></div><label>Rows<select id="biPageSize"><option selected>15</option><option>25</option><option>50</option><option>100</option></select></label></div><div id="biProductsTable" class="ax-table-scroll"></div><div class="ax-table-footer"><span id="biPageInfo"></span><div><button id="biPrev" class="ax-button">← Previous</button><button id="biNext" class="ax-button">Next →</button></div></div></article></section>
+          <section id="biPerformance" class="bi-section"><div class="bi-section-heading"><div><span class="ax-overline">03 / PRODUCT PERFORMANCE</span><h3>Catalogue strengths & receipt performance</h3></div><span class="bi-source-tag">Sources shown separately</span></div><div id="biCatalogueHighlights" class="ax-insights"></div><details class="bi-diagnostics"><summary>Negative margins & price issues <span id="biIssueCount"></span></summary><div id="biPriceIssues" class="ax-table-scroll"></div></details></section>
         </div>
+        <article class="ax-card bi-pos-panel" id="biPosPanel"><div class="ax-card-heading"><div><span class="ax-overline" id="biPosEyebrow">COUNTER SALES ANALYTICS</span><h3 id="biPosTitle">POS sales performance</h3><p id="biPosSubtitle">Choose real receipts or a separate synthetic dataset for analytics practice.</p></div><span class="bi-source-tag bi-source-pos" id="biPosSource">Real POS · INR · India time</span></div><form id="biPosFilters" class="bi-pos-filters"><label>Dataset<select name="dataset"><option value="actual">Real POS receipts</option><option value="demo">Demo sales · local receipts</option></select></label><label>Receipt period<select name="period"><option value="all">All recorded history</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="month">This month</option><option value="previous_month">Previous month</option><option value="year">This year</option><option value="previous_year">Previous year</option><option value="custom">Custom date range</option></select></label><label>From<input name="start" type="date"></label><label>To<input name="end" type="date"></label><label>Interval<select name="group"><option value="day">Daily</option><option value="month">Monthly</option></select></label><button class="ax-button ax-button-primary" type="submit">Apply POS dates →</button></form><div id="biPosMessage" class="ax-message" role="status" aria-live="polite"></div><div id="biPosContent"></div></article>
+        <div id="biInventoryBottom"><section id="biHealth" class="bi-section"><div class="bi-section-heading"><div><span class="ax-overline">04 / INVENTORY HEALTH</span><h3>Keep the right stock on hand</h3><p>Stock levels describe availability, not sales velocity.</p></div><span class="bi-source-tag">products · stock & reorder levels</span></div><div class="ax-chart-grid"><article class="ax-card"><div class="ax-card-heading"><div><h3>Stock health distribution</h3><p>Mutually exclusive stock groups</p></div></div><div class="bi-canvas bi-doughnut"><canvas id="biHealthChart" aria-label="Inventory stock health distribution" role="img"></canvas></div></article><article class="ax-card"><div class="ax-card-heading"><div><h3>Inventory cost value by category</h3><p>Known cost prices × current stock</p></div></div><div class="bi-canvas bi-doughnut"><canvas id="biValueChart" aria-label="Inventory cost value by category" role="img"></canvas></div></article></div><article class="ax-card"><div class="ax-card-heading"><div><h3>Inventory risks</h3><p>Zero stock, stock at/below reorder level, negative margin, or stock greater than 4 × a positive reorder level. High stock is not evidence of slow sales.</p></div></div><div id="biRiskTable" class="ax-table-scroll"></div></article></section><section id="biCategories" class="bi-section"><div class="bi-section-heading"><div><span class="ax-overline">05 / CATEGORY ANALYTICS</span><h3>Compare categories with context</h3></div><span class="bi-source-tag">Selected source below</span></div><article class="ax-card"><div class="ax-card-heading"><div><h3 id="biCategoryTitle">Gross Margin (%) by Category</h3><p id="biCategorySubtitle">Unweighted mean of valid product margins · operational inventory</p></div><div class="ax-segment" id="biCategoryModes"><button data-mode="margin" class="active">Store Margins</button><button data-mode="favorita">Favorita Volume</button></div></div><div id="biCategoryHighlights" class="bi-note"></div><div class="bi-canvas bi-category-canvas"><canvas id="biCategoryChart" aria-label="Category gross margins or Favorita family volumes" role="img"></canvas></div></article><article class="ax-card bi-catalogue-table"><div class="ax-card-heading"><div><h3>Category-wise inventory</h3><p>Operational products only · applies inventory filters</p></div></div><div id="biCategoryTable" class="ax-table-scroll"></div></article></section></div>
+        <article class="rf-analytics-link"><div><span class="ax-overline">LOOKING AHEAD</span><h3>Turn sales history into your next stock decision.</h3><p>Demand predictions, model evaluation and restocking now have their own workspace.</p></div><button type="button" class="ax-button ax-button-primary" onclick="navigateView('forecasting')">Open Demand Forecasting ↗</button></article>
+        <section id="biFavorita" class="bi-section"><div class="bi-section-heading"><div><span class="ax-overline">06 / HISTORICAL DATA EXPLORER</span><h3>Favorita Historical Data Explorer</h3><p>Explore the complete dataset timeline · sales volume, store performance and promotion activity</p></div><span class="bi-source-tag bi-source-favorita">Genuine Favorita data</span></div><div id="fxRoot"></div></section>
+        <section id="biRestock" class="bi-section"><div class="bi-section-heading"><div><span class="ax-overline">07 / RESTOCKING INSIGHTS</span><h3>A practical restocking shortlist</h3><p>Read-only recommendations from current inventory. No orders or stock changes are created.</p></div><span class="bi-source-tag">products · rule-based</span></div><article class="ax-card"><div id="biRestockRule" class="bi-note"></div><div id="biRestockSummary" class="bi-restock-summary"></div><div id="biRestockTable" class="ax-table-scroll"></div></article></section>
+        <div class="ax-footnote">VYAPARAI BUSINESS INTELLIGENCE <span>Distinct sources · Explicit formulas · Read-only analytics</span></div>
+      </section>
 
-        <!-- 4 KPI Summary Cards -->
-        <div class="kpi-grid">
-          <div class="kpi-card sales">
-            <span class="kpi-label">Average Daily Turnover</span>
-            <div class="kpi-value">₹19,250</div>
-            <span class="kpi-trend positive">↑ 14.2% vs last month</span>
-          </div>
-          <div class="kpi-card inventory">
-            <span class="kpi-label">Highest Revenue Category</span>
-            <div class="kpi-value" style="font-size: 1.35rem;">🌾 Staples & Grains</div>
-            <span class="kpi-trend positive">38.4% of total sales</span>
-          </div>
-          <div class="kpi-card products">
-            <span class="kpi-label">Udhar / Khata Collection</span>
-            <div class="kpi-value">94.8%</div>
-            <span class="kpi-trend positive">₹4,200 pending balance</span>
-          </div>
-          <div class="kpi-card alerts">
-            <span class="kpi-label">Projected Monthly GMV</span>
-            <div class="kpi-value">₹5,75,000</div>
-            <span class="kpi-trend positive">On track for Diwali season</span>
-          </div>
-        </div>
-
-        <!-- Charts Row: 7-Day Revenue Trend + Category Margins -->
-        <div class="charts-grid-row">
-          <div class="chart-container-card">
-            <div class="card-header-flex">
-              <div class="card-title-group">
-                <h3>7-Day Sales & Profit Margin Progression</h3>
-                <p>Daily turnover in INR compared with gross margin</p>
-              </div>
-            </div>
-            <div class="chart-canvas-wrapper">
-              <canvas id="weeklyTrendsChart"></canvas>
-            </div>
-          </div>
-
-          <div class="chart-container-card">
-            <div class="card-header-flex">
-              <div class="card-title-group">
-                <h3>Gross Margin (%) by Category</h3>
-                <p>Profit spread across product lines</p>
-              </div>
-            </div>
-            <div class="chart-canvas-wrapper">
-              <canvas id="marginBarChart"></canvas>
-            </div>
-          </div>
-        </div>
-
-        <!-- Bottom Row: Bestsellers Leaderboard + AI Demand Insights -->
-        <div class="overview-bottom-grid">
-          <!-- Bestsellers Leaderboard -->
-          <div class="kirana-card">
-            <div class="card-header-flex">
-              <div class="card-title-group">
-                <h3>🏆 Best-Selling High-Velocity Products</h3>
-                <p>Top items ranked by sales volume & total revenue</p>
-              </div>
-            </div>
-            <div id="analyticsBestsellersList">
-              <!-- Populated dynamically via JS -->
-            </div>
-          </div>
-
-          <!-- AI-Assisted Demand Insights & Heuristics -->
-          <div class="kirana-card">
-            <div class="card-header-flex">
-              <div class="card-title-group">
-                <h3 style="color: var(--primary-700);">
-                  💡 Kirana Demand Insights & Recommendations
-                </h3>
-                <p>Automated heuristics based on local purchasing patterns</p>
-              </div>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 0.85rem;">
-              <div class="insight-card">
-                <div class="insight-tag">Spike Alert • Festive Cycle</div>
-                <div class="insight-title">Weekend Surge Predicted for Tea & Snacks</div>
-                <div class="insight-desc">Taj Mahal Tea and Parle-G sell 2.3x faster between Friday evening and Sunday. Stock is currently at 11 units. Suggest buffer of +15 units.</div>
-                <div class="insight-badge-footer">
-                  <span>Confidence: 91%</span>
-                  <a href="javascript:void(0)" onclick="navigateView('wholesaler')" style="color: var(--primary-600);">View Wholesaler Pool →</a>
-                </div>
-              </div>
-
-              <div class="insight-card opportunity">
-                <div class="insight-tag" style="color: var(--success-700);">Mandi Price Fluctuation</div>
-                <div class="insight-title">Edible Oil Wholesale Mandi Dip (-₹4/L)</div>
-                <div class="insight-desc">APMC Pune Market Yard reports bulk sunflower oil price reduction. Optimal window to join Warje Market pool order for 15L bulk tins.</div>
-                <div class="insight-badge-footer">
-                  <span>Potential Saving: ₹2,940</span>
-                  <a href="javascript:void(0)" onclick="navigateView('wholesaler')" style="color: var(--success-700);">Join Bulk PO →</a>
-                </div>
-              </div>
-
-              <div class="insight-card warning">
-                <div class="insight-tag" style="color: var(--warning-700);">Dead Stock Caution</div>
-                <div class="insight-title">Slow Turnover on High-Ticket Toiletries</div>
-                <div class="insight-desc">Dettol 250ml velocity has slowed to 0.4 units/day. Consider bundling with Vim Dishwash bar at ₹175 combo price to stimulate velocity.</div>
-                <div class="insight-badge-footer">
-                  <span>Velocity: 0.4x/day</span>
-                  <span style="color: var(--warning-700);">Action: Bundle Promo</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <section class="page-view" id="view-forecasting">
+        <header class="rf-hero">
+          <div class="rf-hero-copy"><div class="rf-eyebrow"><span></span> VYAPARAI / DEMAND INTELLIGENCE</div><h2>A clearer view of<br>what comes next.</h2><p>Forecast demand from real sales history. Compare the models, understand the error, and plan your stock with evidence.</p><div class="rf-hero-tags"><span>Real historical data</span><span>Chronological evaluation</span><span>Read-only recommendations</span></div></div>
+          <div class="rf-hero-aside"><span class="rf-hero-icon" aria-hidden="true">↗</span><small>YOUR FORECASTING WORKSPACE</small><strong>History → insight → action</strong><p>One selection. Multiple models.<br>A forecast you can inspect.</p><a href="#rfRoot" class="rf-hero-jump">Configure your forecast <span aria-hidden="true">↓</span></a></div>
+        </header>
+        <div class="rf-page-heading"><div><span class="ax-overline">DEMAND FORECASTING</span><h3>Build your next decision.</h3></div><span class="rf-method-tag"><i></i> Measured against actual demand</span></div>
+        <section id="biForecast" aria-label="Demand forecasting workspace"><div id="rfRoot"></div><details class="ax-card rf-practice" ontoggle="if(this.open) initForecasting()"><summary>Learning lab · separate synthetic SKU practice</summary><p class="bi-note">This optional exercise uses simulated SKU histories. It is separate from the real-data forecasting workspace above.</p><div id="fcRoot"></div></details></section>
+        <div class="rf-page-footer"><strong>VYAPARAI / FORECASTING</strong><span>Real observations. Explicit assumptions. No invented confidence scores.</span></div>
       </section>
 
       <!-- ================================================================
@@ -764,149 +676,36 @@
         </div>
       </section>
 
-      <!-- ================================================================
-           VIEW 6: AI ASSISTANT (CAMERA VISION & VERNACULAR VOICE PROTOTYPE)
-           ================================================================ -->
+      <!-- Data-grounded, read-only conversational assistant -->
       <section class="page-view" id="view-ai-assistant">
-        <!-- Prototype Notice Banner -->
-        <div class="ai-prototype-banner">
-          <div>
-            <div class="prototype-tag-pill">✨ Kirana Smart Copilot • Interactive Prototype</div>
-            <h2 style="font-size: 1.35rem; font-weight: 800; margin-bottom: 0.35rem;">Next-Gen Camera Vision & Local-Language Voice Assistant</h2>
-            <p style="font-size: 0.85rem; color: #e0e7ff; max-width: 650px;">
-              Designed specifically for fast-paced kirana retail counters: point smartphone or webcam to instantly identify packaged goods, or speak naturally in Hindi, Marathi, or Hinglish to bill items.
-            </p>
-          </div>
-          <div style="background: rgba(255, 255, 255, 0.15); padding: 0.75rem 1rem; border-radius: var(--radius-md); font-size: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.25);">
-            <div style="font-weight: 800; margin-bottom: 2px;">⚡ PROTOTYPE STATUS</div>
-            <div>Fast Inference • Local Vocabulary Ready</div>
-          </div>
+        <div class="cp-hero">
+          <div><div class="cp-eyebrow">VYAPARAI / STORE ASSISTANT</div><h2>Answers for your shop.</h2><p>Ask simple questions about products, stock, suppliers, sales or profit.</p></div>
+          <span class="cp-readonly">Orders need your approval</span>
         </div>
-
-        <!-- Prototype Grid: Left = Vision AI, Right = Vernacular Voice -->
-        <div class="ai-prototype-grid">
-          
-          <!-- Module A: Camera Product Detection Prototype -->
-          <div class="vision-scanner-box">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem;">
-              <h3 style="font-size: 1.05rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 0.5rem;">
-                📷 Camera Product Detection Viewfinder
-              </h3>
-              <span style="font-size: 0.72rem; color: #38bdf8; font-family: var(--font-mono); font-weight: 700;">60 FPS SIMULATED</span>
-            </div>
-
-            <!-- Optical Viewfinder Frame -->
-            <div class="camera-viewfinder-frame">
-              <div class="scanner-laser-line"></div>
-              
-              <!-- Bounding Box Simulated Overlay -->
-              <div class="bounding-box-overlay" id="visionBoundingBox" style="display: none;">
-                <span class="box-confidence-label" id="visionConfidenceLabel">Aashirvaad Atta [98.4%]</span>
-                <span style="align-self: flex-end; font-size: 0.65rem; color: #38bdf8; font-family: var(--font-mono);">BARCODE DETECTED</span>
-              </div>
-
-              <div style="text-align: center; color: #94a3b8; pointer-events: none;">
-                <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="margin-bottom: 0.5rem; opacity: 0.6;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                <p style="font-size: 0.85rem; font-weight: 600;">Point Camera at Item or Select a Preset Sample</p>
-                <p style="font-size: 0.72rem; color: #64748b;">Simulates OpenCV / YOLOv8 Kirana Model</p>
-              </div>
-            </div>
-
-            <!-- Sample Detection Buttons -->
-            <div style="font-size: 0.75rem; color: #cbd5e1; font-weight: 700; margin-bottom: 0.4rem;">
-              Click to Simulate Camera Detections:
-            </div>
-            <div class="camera-controls-row">
-              <button class="btn-sample-detect" onclick="simulateVisionDetection('atta')">
-                🌾 Scan Atta 5kg Pouch
-              </button>
-              <button class="btn-sample-detect" onclick="simulateVisionDetection('maggi')">
-                🍜 Scan Maggi Pack
-              </button>
-              <button class="btn-sample-detect" onclick="simulateVisionDetection('dettol')">
-                🧴 Scan Dettol Bottle
-              </button>
-            </div>
-
-            <!-- Detected Details Card -->
-            <div class="detected-item-details-card" id="visionDetectedDetails">
-              <div style="font-size: 0.8rem; color: #94a3b8;">
-                Ready to detect. Click any sample above to simulate camera capture.
-              </div>
+        <div class="cp-workspace">
+          <aside class="cp-sidebar" aria-label="Copilot data sources">
+            <h3>Choose your data</h3><p>Keep your store and external datasets separate.</p>
+            <label for="cpSource">Question source</label>
+            <select id="cpSource" class="form-control"><option value="auto">Detect from my question</option><option value="inventory">Inventory & profitability</option><option value="pos">POS receipts & revenue</option><option value="favorita">Favorita historical volume</option><option value="forecast">Demand forecasts</option></select>
+            <label for="cpHistorical">Favorita storage</label>
+            <select id="cpHistorical" class="form-control"><option value="mongo">MongoDB historical collections</option><option value="csv">Original Favorita CSV</option></select>
+            <div class="cp-source-card"><span class="cp-dot"></span><div><strong id="cpInventoryName">Operational inventory & POS</strong><small id="cpInventoryNote">Current products and recorded transactions.</small></div></div>
+            <div class="cp-source-card"><span class="cp-dot cp-teal"></span><div><strong>Favorita / external history</strong><small>Sales volume across stores and families. Not your store's revenue.</small></div></div>
+            <div class="cp-source-card"><span class="cp-dot cp-amber"></span><div><strong>Demand forecasts</strong><small>See expected demand using the sales history available for your shop or selected dataset.</small></div></div>
+            <details class="cp-method"><summary>About these answers</summary><p>Answers use the business information selected above. External sales history stays separate from your shop's records. The assistant can suggest actions, but it cannot change stock or place orders.</p></details>
+            <details class="cp-method"><summary>AI availability</summary><p>The AI assistant is managed by your administrator. If it is unavailable, some basic store questions may still work.</p><button id="cpCheckConnection" type="button" class="cp-text-button">Check AI connection</button></details>
+            <p class="cp-privacy" id="cpDataSharing">When enabled, your question and selected business information may be shared with the configured AI service to prepare an answer. Credentials and raw customer receipts are excluded.</p>
+          </aside>
+          <div class="cp-chat-card">
+            <div class="cp-chat-toolbar"><div><strong>Business conversation</strong><div id="cpStatus" role="status">Checking assistant…</div></div><button id="cpClear" type="button" class="cp-text-button">New conversation</button></div>
+            <div id="cpEngineNotice" class="cp-notice" hidden></div>
+            <div id="cpMessages" class="cp-messages" role="log" aria-label="Copilot conversation" aria-live="polite" aria-relevant="additions"></div>
+            <div class="cp-composer">
+              <label class="cp-input-label" for="copilotTextInput">Ask about your shop</label>
+              <textarea id="copilotTextInput" maxlength="2000" rows="2" placeholder="e.g. Which products need restocking? What sold best this month?"></textarea>
+              <div class="cp-composer-actions"><span>Enter to send · Shift + Enter for a new line</span><div><button id="cpStop" type="button" class="cp-text-button" hidden>Stop</button><button id="cpSend" type="button" class="btn-primary-action">Ask Copilot <span aria-hidden="true">↗</span></button></div></div>
             </div>
           </div>
-
-          <!-- Module B: Vernacular Voice Command Copilot -->
-          <div class="voice-copilot-box">
-            <div>
-              <div class="card-header-flex" style="margin-bottom: 0.75rem;">
-                <div class="card-title-group">
-                  <h3>🎙️ Vernacular Voice Command Copilot</h3>
-                  <p>Voice-assisted hands-free billing for shopkeepers</p>
-                </div>
-              </div>
-
-              <!-- Language selector -->
-              <div style="font-size: 0.74rem; font-weight: 700; color: var(--slate-600); margin-bottom: 0.4rem;">
-                Supported Local Languages:
-              </div>
-              <div class="language-selector-pills" id="voiceLanguagePills">
-                <button class="lang-pill active" data-lang="Hindi" onclick="selectVoiceLanguage('Hindi')">हिंदी (Hindi)</button>
-                <button class="lang-pill" data-lang="Marathi" onclick="selectVoiceLanguage('Marathi')">मराठी (Marathi)</button>
-                <button class="lang-pill" data-lang="Hinglish" onclick="selectVoiceLanguage('Hinglish')">Hinglish</button>
-                <button class="lang-pill" data-lang="English" onclick="selectVoiceLanguage('English')">English</button>
-                <button class="lang-pill" data-lang="Tamil" onclick="selectVoiceLanguage('Tamil')">தமிழ் (Tamil)</button>
-                <button class="lang-pill" data-lang="Gujarati" onclick="selectVoiceLanguage('Gujarati')">ગુજરાતી (Gujarati)</button>
-              </div>
-
-              <!-- Animated Mic Area -->
-              <div class="mic-visualization-area">
-                <button class="big-mic-button" id="aiMicButton" onclick="simulateVoiceQuery(0)" title="Click to speak">
-                  <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
-                </button>
-                <div class="soundwave-bars">
-                  <div class="soundwave-bar"></div>
-                  <div class="soundwave-bar"></div>
-                  <div class="soundwave-bar"></div>
-                  <div class="soundwave-bar"></div>
-                  <div class="soundwave-bar"></div>
-                </div>
-                <div style="font-size: 0.78rem; font-weight: 700; color: var(--slate-600); margin-top: 0.5rem;" id="voiceMicInstructionText">
-                  Click Mic or select a realistic Kirana voice phrase below:
-                </div>
-              </div>
-
-              <!-- Quick Voice Command Samples -->
-              <div class="sample-voice-chips" id="voiceSamplesContainer">
-                <div class="voice-sample-chip" onclick="simulateVoiceQuery(0)">
-                  <span>🗣️ "दो पैकेट आशीर्वाद आटा और एक तेल बेचो"</span>
-                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Record Sale →</span>
-                </div>
-                <div class="voice-sample-chip" onclick="simulateVoiceQuery(1)">
-                  <span>🗣️ "टाटा नमक का स्टॉक कितना बचा है?"</span>
-                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Check Stock →</span>
-                </div>
-                <div class="voice-sample-chip" onclick="simulateVoiceQuery(2)">
-                  <span>🗣️ "आज का टोटल गल्ला कितना हुआ?"</span>
-                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Today's GMV →</span>
-                </div>
-                <div class="voice-sample-chip" onclick="simulateVoiceQuery(3)">
-                  <span>🗣️ "MDH देगी मिर्च का नया भाव 85 रुपया करो"</span>
-                  <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">Update Price →</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Transcript & Processed Intent Card -->
-            <div class="ai-dialog-transcript-card" id="voiceTranscriptCard">
-              <div class="transcript-header">Processed Vernacular Voice Input</div>
-              <div style="font-size: 0.85rem; color: var(--slate-500);">
-                Click any phrase above to see real-time natural language intent parsing and action execution.
-              </div>
-            </div>
-
-          </div>
-
         </div>
       </section>
 
@@ -964,18 +763,18 @@
         <div class="form-grid-2">
           <div class="form-group">
             <label for="prodCostPrice">Purchase / Cost Price (₹) *</label>
-            <input type="number" id="prodCostPrice" step="0.5" class="form-control" placeholder="215.00" required>
+            <input type="number" id="prodCostPrice" min="0" step="0.01" class="form-control" placeholder="215.00" required>
           </div>
           <div class="form-group">
             <label for="prodSellingPrice">Selling Price / MRP (₹) *</label>
-            <input type="number" id="prodSellingPrice" step="0.5" class="form-control" placeholder="245.00" required>
+            <input type="number" id="prodSellingPrice" min="0.01" step="0.01" class="form-control" placeholder="245.00" required>
           </div>
         </div>
 
         <div class="form-grid-2">
           <div class="form-group">
             <label for="prodStock">Current Shelf Stock *</label>
-            <input type="number" id="prodStock" class="form-control" placeholder="10" required>
+            <input type="number" id="prodStock" min="0" step="1" class="form-control" placeholder="10" required>
           </div>
           <div class="form-group">
             <label for="prodUnit">Unit (Pouch, kg, Packet, Box)</label>
@@ -986,7 +785,7 @@
         <div class="form-grid-2">
           <div class="form-group">
             <label for="prodReorderLevel">Reorder Alert Threshold</label>
-            <input type="number" id="prodReorderLevel" class="form-control" placeholder="10" value="10">
+            <input type="number" id="prodReorderLevel" min="0" step="1" class="form-control" placeholder="10" value="10">
           </div>
           <div class="form-group">
             <label for="prodSupplier">Supplier / Wholesaler</label>
@@ -1086,6 +885,13 @@
 <div class="toast-container" id="toastContainer"></div>
 
 <!-- Application Script -->
-<script src="script.js"></script>
+<script src="app-config.js"></script>
+<script src="script.js?v=20261129-guardrail-po"></script>
+<script src="copilot.js?v=20261129-fuzzy-ranking"></script>
+<script src="demo-analytics.js"></script>
+<script src="analytics.js?v=20261123-workspace"></script>
+<script src="favorita-history.js"></script>
+<script src="forecasting.js"></script>
+<script src="demand-forecasting.js?v=20261123-workspace-3"></script>
 </body>
 </html>

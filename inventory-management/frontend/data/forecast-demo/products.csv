@@ -1,0 +1,221 @@
+sku,name,category,pack_size,unit,unit_price,cost_price,quantity,lead_time_days,safety_days,is_new,is_demo
+KRN-ATT-001,Aashirvaad Shudh Chakki Atta,Staples & Grains,5 kg,pack,248.0,215.0,42,2,3,False,True
+KRN-ATT-002,Aashirvaad Multigrain Atta,Staples & Grains,5 kg,pack,299.0,265.0,18,3,3,False,True
+KRN-RCE-001,Daawat Rozana Basmati Rice,Staples & Grains,5 kg,pack,420.0,360.0,30,4,3,False,True
+KRN-RCE-002,India Gate Classic Basmati Rice,Staples & Grains,5 kg,pack,549.0,480.0,25,5,3,False,True
+KRN-SLT-001,Tata Salt Vacuum Evaporated,Staples & Grains,1 kg,pack,28.0,22.0,90,6,3,False,True
+KRN-SLT-002,Tata Salt Lite Low Sodium,Staples & Grains,1 kg,pack,40.0,32.0,35,7,3,False,True
+KRN-DAL-001,Premium Unpolished Toor Dal,Staples & Grains,1 kg,pack,168.0,142.0,55,2,3,False,True
+KRN-DAL-002,Moong Dal Split Yellow,Staples & Grains,500 g,pack,85.0,70.0,40,3,3,False,True
+KRN-DAL-003,Chana Dal (Bengal Gram),Staples & Grains,500 g,pack,72.0,58.0,36,4,3,False,True
+KRN-DAL-004,Masoor Dal Red Lentils,Staples & Grains,500 g,pack,78.0,62.0,28,5,3,False,True
+KRN-DRY-001,Rajma Dark Red Kidney Beans,Staples & Grains,500 g,pack,95.0,75.0,22,6,3,False,True
+KRN-DRY-002,Kabuli Chana White Chickpeas,Staples & Grains,500 g,pack,85.0,68.0,20,7,3,False,True
+KRN-GRN-001,Suji Coarse Semolina,Staples & Grains,500 g,pack,36.0,28.0,45,2,3,False,True
+KRN-GRN-002,Besan Gram Flour,Staples & Grains,500 g,pack,54.0,42.0,38,3,3,False,True
+KRN-GRN-003,Rice Flakes Poha Thin,Staples & Grains,500 g,pack,42.0,32.0,30,4,3,False,True
+KRN-GRN-004,Oats Quaker Regular,Staples & Grains,500 g,pack,118.0,95.0,24,5,3,False,True
+KRN-SGR-001,Sugar Fine Refined,Staples & Grains,1 kg,pack,52.0,42.0,80,6,3,False,True
+KRN-SGR-002,Jaggery Powder Organic,Staples & Grains,500 g,pack,62.0,48.0,25,7,3,False,True
+KRN-NDS-001,Vermicelli Bambino Roasted,Staples & Grains,900 g,pack,70.0,55.0,32,2,3,False,True
+KRN-GRN-005,Maida All Purpose Flour,Staples & Grains,1 kg,pack,42.0,32.0,50,3,3,False,True
+KRN-OIL-001,Fortune Sunlite Refined Sunflower Oil,Edible Oils,1 L,pack,155.0,128.0,48,4,3,False,True
+KRN-OIL-002,Fortune Sunflower Oil,Edible Oils,5 L,pack,720.0,610.0,20,5,3,False,True
+KRN-OIL-003,Saffola Gold Refined Blended Oil,Edible Oils,1 L,pack,185.0,155.0,30,6,3,False,True
+KRN-OIL-004,Dhara Mustard Oil Kachi Ghani,Edible Oils,1 L,pack,175.0,148.0,35,7,3,False,True
+KRN-OIL-005,Patanjali Groundnut Oil,Edible Oils,1 L,pack,195.0,165.0,22,2,3,False,True
+KRN-OIL-006,Amul Pure Ghee,Edible Oils,500 ml,pack,320.0,265.0,28,3,3,False,True
+KRN-OIL-007,Amul Pure Ghee,Edible Oils,1 L,pack,599.0,510.0,18,4,3,False,True
+KRN-OIL-008,Coconut Oil Parachute Premium,Edible Oils,500 ml,pack,140.0,115.0,20,5,3,False,True
+KRN-DRY-BTR-001,Amul Butter Pasteurized,Dairy & Bakery,500 g,pack,280.0,242.0,24,6,3,False,True
+KRN-DRY-BTR-002,Amul Butter Pasteurized,Dairy & Bakery,100 g,pack,62.0,50.0,60,7,3,False,True
+KRN-DRY-CHS-001,Amul Processed Cheese Slices,Dairy & Bakery,200 g (10 slices),pack,118.0,95.0,18,2,3,False,True
+KRN-DRY-CHS-002,Amul Mozzarella Cheese,Dairy & Bakery,200 g,pack,128.0,102.0,12,3,3,False,True
+KRN-BKY-001,Britannia Milk Bikis Biscuits,Dairy & Bakery,200 g,pack,28.0,22.0,80,4,3,False,True
+KRN-BKY-002,Britannia Good Day Butter Cookies,Dairy & Bakery,120 g,pack,24.0,18.0,90,5,3,False,True
+KRN-BKY-003,Britannia 50-50 Maska Chaska,Dairy & Bakery,200 g,pack,25.0,20.0,70,6,3,False,True
+KRN-BKY-004,Parle-G Gold Biscuits,Dairy & Bakery,1 kg,pack,115.0,94.0,45,7,3,False,True
+KRN-BKY-005,Parle Hide & Seek Choco Chips,Dairy & Bakery,120 g,pack,28.0,22.0,55,2,3,False,True
+KRN-BKY-006,Britannia Treat Choco Vanilla Cake,Dairy & Bakery,60 g,pack,20.0,16.0,60,3,3,False,True
+KRN-BKY-007,Modern Bread Sandwich Slice White,Dairy & Bakery,400 g,pack,52.0,42.0,30,4,3,False,True
+KRN-DRY-DH-001,Amul Dahi Fresh Curd,Dairy & Bakery,400 g,pack,40.0,32.0,35,5,3,False,True
+KRN-DRY-MLK-001,Mother Dairy Full Cream Milk,Dairy & Bakery,500 ml,pack,32.0,25.0,50,6,3,False,True
+KRN-DRY-MLK-002,Nestlé Milkmaid Condensed Milk,Dairy & Bakery,400 g,pack,105.0,85.0,20,7,3,False,True
+KRN-DRY-CRM-001,Amul Cream Fresh Cooking,Dairy & Bakery,250 ml,pack,60.0,48.0,18,2,3,False,True
+KRN-SNK-001,Maggi 2-Minute Masala Noodles,Snacks & Tea,70 g,pack,14.0,11.5,120,3,3,False,True
+KRN-SNK-002,Maggi Masala Noodles Family Pack,Snacks & Tea,280 g (4 pk),pack,55.0,42.0,50,4,3,False,True
+KRN-SNK-003,Haldiram's Nagpur Bhujia Sev,Snacks & Tea,400 g,pack,120.0,95.0,36,5,3,False,True
+KRN-SNK-004,Haldiram's Aloo Bhujia,Snacks & Tea,200 g,pack,62.0,48.0,40,6,3,False,True
+KRN-SNK-005,Haldiram's Mixture Classic,Snacks & Tea,200 g,pack,65.0,50.0,32,7,3,False,True
+KRN-SNK-006,Kurkure Masala Munch,Snacks & Tea,90 g,pack,22.0,17.0,80,2,3,False,True
+KRN-SNK-007,Lays Classic Salted Chips,Snacks & Tea,26 g,pack,14.0,10.0,100,3,3,False,True
+KRN-TEA-001,Taj Mahal Premium Tea Leaves,Snacks & Tea,500 g,pack,330.0,280.0,30,4,3,False,True
+KRN-TEA-002,Brooke Bond Red Label Tea,Snacks & Tea,500 g,pack,260.0,220.0,35,5,3,False,True
+KRN-TEA-003,Tata Tea Premium,Snacks & Tea,500 g,pack,248.0,210.0,28,6,3,False,True
+KRN-CFE-001,Nestlé Nescafé Classic Coffee,Snacks & Tea,50 g,pack,140.0,115.0,25,7,3,False,True
+KRN-DRK-001,Bournvita Chocolate Malt Drink,Snacks & Tea,500 g,pack,262.0,220.0,20,2,3,False,True
+KRN-DRK-002,Horlicks Original Health Drink,Snacks & Tea,500 g,pack,258.0,215.0,18,3,3,False,True
+KRN-JUS-001,Real Fruit Power Mixed Fruit Juice,Snacks & Tea,1 L,pack,90.0,70.0,30,4,3,False,True
+KRN-JUS-002,Frooti Mango Drink Tetra,Snacks & Tea,200 ml,pack,14.0,10.0,70,5,3,False,True
+KRN-BEV-001,Thums Up Cola PET Bottle,Snacks & Tea,750 ml,pack,44.0,36.0,50,6,3,False,True
+KRN-BEV-002,Limca Lemon Lime Drink,Snacks & Tea,750 ml,pack,40.0,32.0,36,7,3,False,True
+KRN-CHC-001,5 Star Chocolate Bar,Snacks & Tea,40 g,pack,22.0,18.0,80,2,3,False,True
+KRN-CHC-002,Dairy Milk Chocolate,Snacks & Tea,36 g,pack,44.0,36.0,70,3,3,False,True
+KRN-CNF-001,Eclairs Chocolate Toffees,Snacks & Tea,165 g (25 pcs),pack,55.0,42.0,45,4,3,False,True
+KRN-SPC-001,MDH Deggi Mirch Chilli Powder,Spices & Masalas,100 g,pack,85.0,68.0,40,5,3,False,True
+KRN-SPC-002,MDH Chana Masala,Spices & Masalas,100 g,pack,88.0,70.0,32,6,3,False,True
+KRN-SPC-003,MDH Kitchen King Masala,Spices & Masalas,100 g,pack,95.0,75.0,28,7,3,False,True
+KRN-SPC-004,Everest Garam Masala,Spices & Masalas,100 g,pack,90.0,72.0,35,2,3,False,True
+KRN-SPC-005,Everest Pav Bhaji Masala,Spices & Masalas,50 g,pack,46.0,36.0,30,3,3,False,True
+KRN-SPC-006,Everest Chicken Masala,Spices & Masalas,100 g,pack,85.0,68.0,25,4,3,False,True
+KRN-SPC-007,Turmeric Powder Haldi,Spices & Masalas,200 g,pack,55.0,42.0,50,5,3,False,True
+KRN-SPC-008,Red Chilli Powder Lal Mirch,Spices & Masalas,200 g,pack,62.0,48.0,45,6,3,False,True
+KRN-SPC-009,Coriander Powder Dhania,Spices & Masalas,200 g,pack,50.0,38.0,40,7,3,False,True
+KRN-SPC-010,Cumin Seeds Jeera Whole,Spices & Masalas,200 g,pack,85.0,68.0,30,2,3,False,True
+KRN-SPC-011,Mustard Seeds Rai Small,Spices & Masalas,200 g,pack,38.0,28.0,35,3,3,False,True
+KRN-SPC-012,Black Pepper Powder Kali Mirch,Spices & Masalas,50 g,pack,85.0,68.0,22,4,3,False,True
+KRN-SPC-013,Cardamom Pods Elaichi Green,Spices & Masalas,50 g,pack,148.0,115.0,18,5,3,False,True
+KRN-SPC-014,Fenugreek Seeds Methi Dana,Spices & Masalas,200 g,pack,42.0,32.0,25,6,3,False,True
+KRN-SPC-015,Hing Asafoetida Compounded,Spices & Masalas,50 g,pack,82.0,65.0,20,7,3,False,True
+KRN-SPC-016,Kashmiri Red Chilli Whole,Spices & Masalas,100 g,pack,72.0,55.0,18,2,3,False,True
+KRN-SPC-017,MDH Sambar Masala,Spices & Masalas,100 g,pack,85.0,68.0,22,3,3,False,True
+KRN-HPC-001,Surf Excel Easy Wash Detergent,Home & Personal Care,1 kg,pack,148.0,118.0,50,4,3,False,True
+KRN-HPC-002,Surf Excel Matic Front Load,Home & Personal Care,2 kg,pack,320.0,265.0,25,5,3,False,True
+KRN-HPC-003,Ariel Matic Front Load Powder,Home & Personal Care,1 kg,pack,198.0,165.0,30,6,3,False,True
+KRN-HPC-004,Vim Dishwash Bar Original,Home & Personal Care,300 g,pack,32.0,24.0,70,7,3,False,True
+KRN-HPC-005,Vim Dishwash Liquid Lemon,Home & Personal Care,500 ml,pack,85.0,68.0,35,2,3,False,True
+KRN-HPC-006,Dettol Antiseptic Liquid,Home & Personal Care,250 ml,pack,165.0,132.0,25,3,3,False,True
+KRN-HPC-007,Dettol Original Soap Bar,Home & Personal Care,125 g,pack,54.0,42.0,70,4,3,False,True
+KRN-HPC-008,Lifebuoy Total 10 Soap Bar,Home & Personal Care,125 g,pack,42.0,32.0,80,5,3,False,True
+KRN-HPC-009,Colgate Strong Teeth Toothpaste,Home & Personal Care,200 g,pack,122.0,98.0,45,6,3,False,True
+KRN-HPC-010,Colgate MaxFresh Cool Mint,Home & Personal Care,150 g,pack,118.0,95.0,35,7,3,False,True
+KRN-HPC-011,Dabur Red Toothpaste Ayurvedic,Home & Personal Care,200 g,pack,108.0,85.0,30,2,3,False,True
+KRN-HPC-012,Pantene Pro-V Smooth & Silky Shampoo,Home & Personal Care,340 ml,pack,228.0,185.0,20,3,3,False,True
+KRN-HPC-013,Head & Shoulders Anti-Dandruff Shampoo,Home & Personal Care,340 ml,pack,238.0,192.0,18,4,3,False,True
+KRN-HPC-014,Dove Shampoo Intense Repair,Home & Personal Care,340 ml,pack,245.0,198.0,15,5,3,False,True
+KRN-HPC-015,Parachute Coconut Hair Oil,Home & Personal Care,200 ml,pack,88.0,68.0,40,6,3,False,True
+KRN-HPC-016,Gillette Guard Razor,Home & Personal Care,1 piece,pack,28.0,20.0,50,7,3,False,True
+KRN-HPC-017,Stayfree Secure XL Pads,Home & Personal Care,15 pads,pack,88.0,68.0,25,2,3,False,True
+KRN-HPC-018,HIT Anti Cockroach Spray,Home & Personal Care,425 ml,pack,145.0,115.0,20,3,3,False,True
+KRN-HPC-019,Good Knight Fast Card Mosquito Repellent,Home & Personal Care,10 cards,pack,42.0,32.0,35,4,3,False,True
+KRN-HPC-020,Harpic Power Plus Toilet Cleaner,Home & Personal Care,500 ml,pack,118.0,95.0,22,5,3,False,True
+FCT-01-01-01,Demo Brown Rice,Staples & Grains,500 g,pack,48,37.44,20,2,3,True,True
+FCT-01-01-02,Demo Brown Rice,Staples & Grains,1 kg,pack,88,68.64,31,3,3,True,True
+FCT-01-01-03,Demo Brown Rice,Staples & Grains,2 kg,pack,164,127.92,42,4,3,True,True
+FCT-01-01-04,Demo Brown Rice,Staples & Grains,5 kg,pack,395,308.1,53,5,3,True,True
+FCT-01-02-01,Demo Whole Wheat Flour,Staples & Grains,500 g,pack,48,37.44,27,2,3,True,True
+FCT-01-02-02,Demo Whole Wheat Flour,Staples & Grains,1 kg,pack,88,68.64,38,3,3,True,True
+FCT-01-02-03,Demo Whole Wheat Flour,Staples & Grains,2 kg,pack,164,127.92,49,4,3,True,True
+FCT-01-02-04,Demo Whole Wheat Flour,Staples & Grains,5 kg,pack,395,308.1,60,5,3,True,True
+FCT-01-03-01,Demo White Chickpeas,Staples & Grains,500 g,pack,48,37.44,34,2,3,True,True
+FCT-01-03-02,Demo White Chickpeas,Staples & Grains,1 kg,pack,88,68.64,45,3,3,True,True
+FCT-01-03-03,Demo White Chickpeas,Staples & Grains,2 kg,pack,164,127.92,56,4,3,True,True
+FCT-01-03-04,Demo White Chickpeas,Staples & Grains,5 kg,pack,395,308.1,67,5,3,True,True
+FCT-01-04-01,Demo Rolled Oats,Staples & Grains,500 g,pack,48,37.44,41,2,3,True,True
+FCT-01-04-02,Demo Rolled Oats,Staples & Grains,1 kg,pack,88,68.64,52,3,3,True,True
+FCT-01-04-03,Demo Rolled Oats,Staples & Grains,2 kg,pack,164,127.92,63,4,3,True,True
+FCT-01-04-04,Demo Rolled Oats,Staples & Grains,5 kg,pack,395,308.1,74,5,3,True,True
+FCT-01-05-01,Demo Red Lentils,Staples & Grains,500 g,pack,48,37.44,48,2,3,True,True
+FCT-01-05-02,Demo Red Lentils,Staples & Grains,1 kg,pack,88,68.64,59,3,3,True,True
+FCT-01-05-03,Demo Red Lentils,Staples & Grains,2 kg,pack,164,127.92,70,4,3,True,True
+FCT-01-05-04,Demo Red Lentils,Staples & Grains,5 kg,pack,395,308.1,81,5,3,True,True
+FCT-02-01-01,Demo Sunflower Oil,Edible Oils,200 ml,pack,40,31.2,37,3,3,True,True
+FCT-02-01-02,Demo Sunflower Oil,Edible Oils,500 ml,pack,92,71.76,48,4,3,True,True
+FCT-02-01-03,Demo Sunflower Oil,Edible Oils,1 L,pack,175,136.5,59,5,3,True,True
+FCT-02-01-04,Demo Sunflower Oil,Edible Oils,2 L,pack,335,261.3,70,6,3,True,True
+FCT-02-02-01,Demo Groundnut Oil,Edible Oils,200 ml,pack,40,31.2,44,3,3,True,True
+FCT-02-02-02,Demo Groundnut Oil,Edible Oils,500 ml,pack,92,71.76,55,4,3,True,True
+FCT-02-02-03,Demo Groundnut Oil,Edible Oils,1 L,pack,175,136.5,66,5,3,True,True
+FCT-02-02-04,Demo Groundnut Oil,Edible Oils,2 L,pack,335,261.3,77,6,3,True,True
+FCT-02-03-01,Demo Mustard Oil,Edible Oils,200 ml,pack,40,31.2,51,3,3,True,True
+FCT-02-03-02,Demo Mustard Oil,Edible Oils,500 ml,pack,92,71.76,62,4,3,True,True
+FCT-02-03-03,Demo Mustard Oil,Edible Oils,1 L,pack,175,136.5,73,5,3,True,True
+FCT-02-03-04,Demo Mustard Oil,Edible Oils,2 L,pack,335,261.3,84,6,3,True,True
+FCT-02-04-01,Demo Rice Bran Oil,Edible Oils,200 ml,pack,40,31.2,58,3,3,True,True
+FCT-02-04-02,Demo Rice Bran Oil,Edible Oils,500 ml,pack,92,71.76,69,4,3,True,True
+FCT-02-04-03,Demo Rice Bran Oil,Edible Oils,1 L,pack,175,136.5,80,5,3,True,True
+FCT-02-04-04,Demo Rice Bran Oil,Edible Oils,2 L,pack,335,261.3,91,6,3,True,True
+FCT-02-05-01,Demo Sesame Oil,Edible Oils,200 ml,pack,40,31.2,65,3,3,True,True
+FCT-02-05-02,Demo Sesame Oil,Edible Oils,500 ml,pack,92,71.76,76,4,3,True,True
+FCT-02-05-03,Demo Sesame Oil,Edible Oils,1 L,pack,175,136.5,87,5,3,True,True
+FCT-02-05-04,Demo Sesame Oil,Edible Oils,2 L,pack,335,261.3,98,6,3,True,True
+FCT-03-01-01,Demo Plain Yogurt,Dairy & Bakery,100 g,pack,35,27.3,54,4,3,True,True
+FCT-03-01-02,Demo Plain Yogurt,Dairy & Bakery,200 g,pack,66,51.48,65,5,3,True,True
+FCT-03-01-03,Demo Plain Yogurt,Dairy & Bakery,400 g,pack,125,97.5,76,6,3,True,True
+FCT-03-01-04,Demo Plain Yogurt,Dairy & Bakery,800 g,pack,242,188.76,87,7,3,True,True
+FCT-03-02-01,Demo Cottage Cheese,Dairy & Bakery,100 g,pack,35,27.3,61,4,3,True,True
+FCT-03-02-02,Demo Cottage Cheese,Dairy & Bakery,200 g,pack,66,51.48,72,5,3,True,True
+FCT-03-02-03,Demo Cottage Cheese,Dairy & Bakery,400 g,pack,125,97.5,83,6,3,True,True
+FCT-03-02-04,Demo Cottage Cheese,Dairy & Bakery,800 g,pack,242,188.76,94,7,3,True,True
+FCT-03-03-01,Demo Whole Wheat Bread,Dairy & Bakery,100 g,pack,35,27.3,68,4,3,True,True
+FCT-03-03-02,Demo Whole Wheat Bread,Dairy & Bakery,200 g,pack,66,51.48,79,5,3,True,True
+FCT-03-03-03,Demo Whole Wheat Bread,Dairy & Bakery,400 g,pack,125,97.5,90,6,3,True,True
+FCT-03-03-04,Demo Whole Wheat Bread,Dairy & Bakery,800 g,pack,242,188.76,101,7,3,True,True
+FCT-03-04-01,Demo Salted Butter,Dairy & Bakery,100 g,pack,35,27.3,75,4,3,True,True
+FCT-03-04-02,Demo Salted Butter,Dairy & Bakery,200 g,pack,66,51.48,86,5,3,True,True
+FCT-03-04-03,Demo Salted Butter,Dairy & Bakery,400 g,pack,125,97.5,97,6,3,True,True
+FCT-03-04-04,Demo Salted Butter,Dairy & Bakery,800 g,pack,242,188.76,108,7,3,True,True
+FCT-03-05-01,Demo Cheese Cubes,Dairy & Bakery,100 g,pack,35,27.3,82,4,3,True,True
+FCT-03-05-02,Demo Cheese Cubes,Dairy & Bakery,200 g,pack,66,51.48,93,5,3,True,True
+FCT-03-05-03,Demo Cheese Cubes,Dairy & Bakery,400 g,pack,125,97.5,104,6,3,True,True
+FCT-03-05-04,Demo Cheese Cubes,Dairy & Bakery,800 g,pack,242,188.76,115,7,3,True,True
+FCT-04-01-01,Demo Roasted Peanuts,Snacks & Tea,100 g,pack,48,37.44,71,5,3,True,True
+FCT-04-01-02,Demo Roasted Peanuts,Snacks & Tea,200 g,pack,90,70.2,82,6,3,True,True
+FCT-04-01-03,Demo Roasted Peanuts,Snacks & Tea,400 g,pack,172,134.16,93,7,3,True,True
+FCT-04-01-04,Demo Roasted Peanuts,Snacks & Tea,800 g,pack,330,257.4,104,2,3,True,True
+FCT-04-02-01,Demo Trail Mix,Snacks & Tea,100 g,pack,48,37.44,78,5,3,True,True
+FCT-04-02-02,Demo Trail Mix,Snacks & Tea,200 g,pack,90,70.2,89,6,3,True,True
+FCT-04-02-03,Demo Trail Mix,Snacks & Tea,400 g,pack,172,134.16,100,7,3,True,True
+FCT-04-02-04,Demo Trail Mix,Snacks & Tea,800 g,pack,330,257.4,111,2,3,True,True
+FCT-04-03-01,Demo Instant Coffee,Snacks & Tea,100 g,pack,48,37.44,85,5,3,True,True
+FCT-04-03-02,Demo Instant Coffee,Snacks & Tea,200 g,pack,90,70.2,96,6,3,True,True
+FCT-04-03-03,Demo Instant Coffee,Snacks & Tea,400 g,pack,172,134.16,107,7,3,True,True
+FCT-04-03-04,Demo Instant Coffee,Snacks & Tea,800 g,pack,330,257.4,118,2,3,True,True
+FCT-04-04-01,Demo Masala Tea,Snacks & Tea,100 g,pack,48,37.44,92,5,3,True,True
+FCT-04-04-02,Demo Masala Tea,Snacks & Tea,200 g,pack,90,70.2,103,6,3,True,True
+FCT-04-04-03,Demo Masala Tea,Snacks & Tea,400 g,pack,172,134.16,114,7,3,True,True
+FCT-04-04-04,Demo Masala Tea,Snacks & Tea,800 g,pack,330,257.4,25,2,3,True,True
+FCT-04-05-01,Demo Multigrain Crackers,Snacks & Tea,100 g,pack,48,37.44,99,5,3,True,True
+FCT-04-05-02,Demo Multigrain Crackers,Snacks & Tea,200 g,pack,90,70.2,110,6,3,True,True
+FCT-04-05-03,Demo Multigrain Crackers,Snacks & Tea,400 g,pack,172,134.16,21,7,3,True,True
+FCT-04-05-04,Demo Multigrain Crackers,Snacks & Tea,800 g,pack,330,257.4,32,2,3,True,True
+FCT-05-01-01,Demo Turmeric Powder,Spices & Masalas,50 g,pack,28,21.84,88,6,3,True,True
+FCT-05-01-02,Demo Turmeric Powder,Spices & Masalas,100 g,pack,52,40.56,99,7,3,True,True
+FCT-05-01-03,Demo Turmeric Powder,Spices & Masalas,200 g,pack,98,76.44,110,2,3,True,True
+FCT-05-01-04,Demo Turmeric Powder,Spices & Masalas,500 g,pack,235,183.3,21,3,3,True,True
+FCT-05-02-01,Demo Cumin Seeds,Spices & Masalas,50 g,pack,28,21.84,95,6,3,True,True
+FCT-05-02-02,Demo Cumin Seeds,Spices & Masalas,100 g,pack,52,40.56,106,7,3,True,True
+FCT-05-02-03,Demo Cumin Seeds,Spices & Masalas,200 g,pack,98,76.44,117,2,3,True,True
+FCT-05-02-04,Demo Cumin Seeds,Spices & Masalas,500 g,pack,235,183.3,28,3,3,True,True
+FCT-05-03-01,Demo Coriander Powder,Spices & Masalas,50 g,pack,28,21.84,102,6,3,True,True
+FCT-05-03-02,Demo Coriander Powder,Spices & Masalas,100 g,pack,52,40.56,113,7,3,True,True
+FCT-05-03-03,Demo Coriander Powder,Spices & Masalas,200 g,pack,98,76.44,24,2,3,True,True
+FCT-05-03-04,Demo Coriander Powder,Spices & Masalas,500 g,pack,235,183.3,35,3,3,True,True
+FCT-05-04-01,Demo Garam Masala,Spices & Masalas,50 g,pack,28,21.84,109,6,3,True,True
+FCT-05-04-02,Demo Garam Masala,Spices & Masalas,100 g,pack,52,40.56,20,7,3,True,True
+FCT-05-04-03,Demo Garam Masala,Spices & Masalas,200 g,pack,98,76.44,31,2,3,True,True
+FCT-05-04-04,Demo Garam Masala,Spices & Masalas,500 g,pack,235,183.3,42,3,3,True,True
+FCT-05-05-01,Demo Black Pepper,Spices & Masalas,50 g,pack,28,21.84,116,6,3,True,True
+FCT-05-05-02,Demo Black Pepper,Spices & Masalas,100 g,pack,52,40.56,27,7,3,True,True
+FCT-05-05-03,Demo Black Pepper,Spices & Masalas,200 g,pack,98,76.44,38,2,3,True,True
+FCT-05-05-04,Demo Black Pepper,Spices & Masalas,500 g,pack,235,183.3,49,3,3,True,True
+FCT-06-01-01,Demo Laundry Powder,Home & Personal Care,100 g / ml,pack,32,24.96,105,7,3,True,True
+FCT-06-01-02,Demo Laundry Powder,Home & Personal Care,250 g / ml,pack,72,56.16,116,2,3,True,True
+FCT-06-01-03,Demo Laundry Powder,Home & Personal Care,500 g / ml,pack,138,107.64,27,3,3,True,True
+FCT-06-01-04,Demo Laundry Powder,Home & Personal Care,1 kg / L,pack,265,206.7,38,4,3,True,True
+FCT-06-02-01,Demo Dishwash Liquid,Home & Personal Care,100 g / ml,pack,32,24.96,112,7,3,True,True
+FCT-06-02-02,Demo Dishwash Liquid,Home & Personal Care,250 g / ml,pack,72,56.16,23,2,3,True,True
+FCT-06-02-03,Demo Dishwash Liquid,Home & Personal Care,500 g / ml,pack,138,107.64,34,3,3,True,True
+FCT-06-02-04,Demo Dishwash Liquid,Home & Personal Care,1 kg / L,pack,265,206.7,45,4,3,True,True
+FCT-06-03-01,Demo Handwash Refill,Home & Personal Care,100 g / ml,pack,32,24.96,119,7,3,True,True
+FCT-06-03-02,Demo Handwash Refill,Home & Personal Care,250 g / ml,pack,72,56.16,30,2,3,True,True
+FCT-06-03-03,Demo Handwash Refill,Home & Personal Care,500 g / ml,pack,138,107.64,41,3,3,True,True
+FCT-06-03-04,Demo Handwash Refill,Home & Personal Care,1 kg / L,pack,265,206.7,52,4,3,True,True
+FCT-06-04-01,Demo Floor Cleaner,Home & Personal Care,100 g / ml,pack,32,24.96,26,7,3,True,True
+FCT-06-04-02,Demo Floor Cleaner,Home & Personal Care,250 g / ml,pack,72,56.16,37,2,3,True,True
+FCT-06-04-03,Demo Floor Cleaner,Home & Personal Care,500 g / ml,pack,138,107.64,48,3,3,True,True
+FCT-06-04-04,Demo Floor Cleaner,Home & Personal Care,1 kg / L,pack,265,206.7,59,4,3,True,True
+FCT-06-05-01,Demo Body Wash,Home & Personal Care,100 g / ml,pack,32,24.96,33,7,3,True,True
+FCT-06-05-02,Demo Body Wash,Home & Personal Care,250 g / ml,pack,72,56.16,44,2,3,True,True
+FCT-06-05-03,Demo Body Wash,Home & Personal Care,500 g / ml,pack,138,107.64,55,3,3,True,True
+FCT-06-05-04,Demo Body Wash,Home & Personal Care,1 kg / L,pack,265,206.7,66,4,3,True,True

@@ -1,11 +1,202 @@
 /**
  * VyaparAI Kirana - Professional Inventory & Logistics Dashboard
- * Complete Frontend Logic, POS, Analytics, Wholesaler Network & AI Prototypes
+ * Complete Frontend Logic, POS, Analytics, Wholesaler Network & Data-grounded Copilot
  */
 
 // ==========================================================================
 // 1. Initial Kirana Realistic Sample Data Store
 // ==========================================================================
+// Backend API Configuration (Dynamically binds to localhost or 127.0.0.1)
+const PRESENTATION_MODE = window.VYAPAR_CONFIG?.mode === 'presentation' || ['8001','8002'].includes(window.location.port);
+const API_BASE_URL = window.VYAPAR_CONFIG?.apiBase || (PRESENTATION_MODE ? window.location.origin
+  : `${window.location.protocol}//${['localhost','127.0.0.1'].includes(window.location.hostname)?window.location.hostname:'127.0.0.1'}:8000`);
+const localStoreKey = key => PRESENTATION_MODE ? 'presentation:' + key : key;
+const indiaDate = value => new Date(new Date(value).getTime()+330*60000).toISOString().slice(0,10);
+
+// Common API request helper
+async function apiRequest(endpoint, options = {}) {
+  const url = `${API_BASE_URL}${endpoint}`;
+
+  let response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      }
+    });
+  } catch (networkErr) {
+    console.error(`[VyaparAI API] Network error connecting to ${url}:`, networkErr);
+    showToast("Server Connection Issue", `Cannot reach backend at ${API_BASE_URL}. Ensure FastAPI is running on port 8000.`, "warning");
+    throw new Error(`Failed to fetch from ${url}: Backend may be offline.`);
+  }
+
+  if (!response.ok) {
+    let errorMessage = `API Error: ${response.status}`;
+
+    try {
+      const errorData = await response.json();
+      errorMessage = errorData.detail || errorMessage;
+    } catch (error) {
+      // Keep default error message
+    }
+
+    throw new Error(errorMessage);
+  }
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  return response.json();
+}
+
+// Convert frontend product format to backend format (for POST/PUT)
+function frontendToBackendProduct(product) {
+  return {
+    name: product.name,
+    sku: product.sku,
+    category: product.category,
+    quantity: Number(product.stock || 0),
+    unit_price: Number(product.sellingPrice || 0),
+    low_stock_threshold: Number(product.reorderLevel || 0),
+    supplier: product.supplier || "",
+    // Extended fields — round-trip through MongoDB so no data is lost
+    pack_size: product.packSize || "",
+    barcode: product.barcode || "",
+    cost_price: Number(product.costPrice || 0),
+    unit: product.unit || "Unit",
+    emoji: product.emoji || "📦"
+  };
+}
+
+// Convert backend (MongoDB) product to frontend format
+function backendToFrontendProduct(doc) {
+  const categoryEmojis = {
+    'Staples & Grains': '🌾',
+    'Edible Oils': '🌻',
+    'Dairy & Bakery': '🧈',
+    'Snacks & Beverages': '🍪',
+    'Snacks & Tea': '🍪',
+    'Spices & Masalas': '🌶️',
+    'Personal & Home Care': '🧼',
+    'Home & Personal Care': '🧼'
+  };
+  return {
+    id: doc._id,                                              // MongoDB ObjectId string
+    name: doc.name || "",
+    packSize: doc.pack_size || "",
+    category: doc.category || "",
+    sku: doc.sku || "",
+    barcode: doc.barcode || "",
+    costPrice: Number(doc.cost_price || 0),
+    sellingPrice: Number(doc.unit_price || 0),
+    stock: Number(doc.quantity || 0),
+    unit: doc.unit || "Unit",
+    reorderLevel: Number(doc.low_stock_threshold || 0),
+    supplier: doc.supplier || "",
+    emoji: doc.emoji || categoryEmojis[doc.category] || "📦"
+  };
+}
+
+// Load all products from the backend API and update State.products
+async function loadProductsFromAPI() {
+  try {
+    const data = await apiRequest("/products");
+    if (Array.isArray(data)) {
+      State.products = data.map(backendToFrontendProduct);
+      saveProducts(); // Keep localStorage in sync as a cache
+    }
+    // Update product badges across the application
+    const sidebarCount = document.getElementById('sidebarProductCount');
+    if (sidebarCount) sidebarCount.textContent = State.products.length;
+    const countDisplay = document.getElementById('productsCountDisplay');
+    if (countDisplay && State.activeView === 'products') {
+      countDisplay.textContent = `Showing ${State.products.length} of ${State.products.length} Products`;
+    }
+    return State.products;
+  } catch (error) {
+    console.warn("Could not load products from API, using cached data:", error.message);
+    return State.products;
+  }
+}
+
+// Convert backend sale to frontend sale format
+function backendToFrontendSale(doc) {
+  const dateObj = doc.created_at ? new Date(doc.created_at) : new Date();
+  const timeStr = dateObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const dateStr = dateObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + `, ${timeStr}`;
+  return {
+    id: doc.invoice_id || (doc._id ? String(doc._id) : "INV-SALE"),
+    time: timeStr,
+    date: dateStr,
+    createdAt: doc.created_at || null,
+    customer: doc.customer || doc.customer_name || "Walk-in Customer",
+    items: (doc.items || []).map(i => ({
+      name: i.name,
+      qty: i.qty || i.quantity || 1,
+      price: i.price || i.unit_price || 0
+    })),
+    total: Number(doc.total || 0),
+    paymentMode: doc.payment_mode || doc.paymentMode || "UPI"
+  };
+}
+
+// Load sales from the backend API
+async function loadSalesFromAPI() {
+  try {
+    const data = await apiRequest("/sales");
+    if (Array.isArray(data)) {
+      State.sales = data.map(backendToFrontendSale);
+      saveSales();
+    }
+    return State.sales;
+  } catch (error) {
+    console.warn("Could not load sales from API, using cached sales:", error.message);
+    return State.sales;
+  }
+}
+
+// Load dashboard summary statistics directly from backend
+async function loadDashboardSummaryFromAPI() {
+  try {
+    const summary = await apiRequest("/dashboard/summary");
+    if (summary) {
+      const kpiProducts = document.getElementById('kpiTotalProducts');
+      if (kpiProducts) kpiProducts.textContent = `${summary.total_products} SKUs`;
+
+      const kpiInvValue = document.getElementById('kpiInventoryValue');
+      if (kpiInvValue) kpiInvValue.textContent = formatINR(summary.inventory_valuation);
+
+      const kpiInvMargin = document.getElementById('kpiInventoryMargin');
+      if (kpiInvMargin) kpiInvMargin.textContent = `+${summary.potential_margin_pct}% margin`;
+
+      const kpiSalesToday = document.getElementById('kpiSalesToday');
+      if (kpiSalesToday) kpiSalesToday.textContent = formatINR(summary.total_sales_revenue);
+
+      const kpiSalesCount = document.getElementById('kpiSalesCount');
+      if (kpiSalesCount) kpiSalesCount.textContent = `${summary.total_sales_count} Bills total`;
+
+      const kpiLowStock = document.getElementById('kpiLowStock');
+      if (kpiLowStock) kpiLowStock.textContent = `${summary.low_stock_count} Items`;
+
+      if (summary.recent_sales && summary.recent_sales.length > 0) {
+        State.sales = summary.recent_sales.map(backendToFrontendSale);
+        saveSales();
+      }
+      return summary;
+    }
+  } catch (e) {
+    // Falls back silently to client-side recalculation
+  }
+  return null;
+}
+
+// Find a product in State.products by its ID (works for both PRD-XXX and MongoDB ObjectIds)
+function findProductById(productId) {
+  return State.products.find(p => p.id === productId) || null;
+}
 
 const SAMPLE_PRODUCTS = [
   {
@@ -412,27 +603,22 @@ const State = {
   categoryFilter: 'ALL',
   stockStatusFilter: 'ALL',
   productSortBy: 'name-asc',
+  analyticsPeriod: 'month',
+  analyticsCategoryMode: 'margin',
+  favoritaAnalyticsData: null,
   charts: {
     hourlySales: null,
     categoryDoughnut: null,
     weeklyTrends: null,
     marginBar: null
   },
-  notifications: [
-    { id: 1, title: "Low Stock Warning", message: "Aashirvaad Atta 5kg is at 8 pouches (Reorder level: 15)", type: "warning", unread: true },
-    { id: 2, title: "Wholesale Pool Dispatched", message: "Pool #POOL-884 for Tata Salt pallet has been dispatched from Regional Mandi", type: "info", unread: true },
-    { id: 3, title: "Demand Spike Forecast", message: "Weekend festival demand expected to increase Tea and Snacks by 35%", type: "ai", unread: true }
-  ],
-  aiPrototype: {
-    detectedProduct: null,
-    selectedLanguage: "Hindi",
-    isRecording: false
-  }
+  notifications: [],
+
 };
 
-// Initialize or load from localStorage
+// Initialize or load from localStorage, then sync from backend API
 function initDataStore() {
-  const savedStore = localStorage.getItem('vyapar_store');
+  const savedStore = localStorage.getItem(localStoreKey('vyapar_store'));
   if (savedStore) {
     try {
       State.store = JSON.parse(savedStore);
@@ -444,7 +630,8 @@ function initDataStore() {
     saveStore();
   }
 
-  const savedProducts = localStorage.getItem('vyapar_products');
+  // Load products from localStorage as an initial/fallback cache
+  const savedProducts = localStorage.getItem(localStoreKey('vyapar_products'));
   if (savedProducts) {
     try {
       State.products = JSON.parse(savedProducts);
@@ -456,7 +643,7 @@ function initDataStore() {
     saveProducts();
   }
 
-  const savedSales = localStorage.getItem('vyapar_sales');
+  const savedSales = localStorage.getItem(localStoreKey('vyapar_sales'));
   if (savedSales) {
     try {
       State.sales = JSON.parse(savedSales);
@@ -467,18 +654,31 @@ function initDataStore() {
     State.sales = [...SAMPLE_SALES];
     saveSales();
   }
+
+  // Asynchronously load products and sales from the backend API.
+  // On success, State.products and State.sales are replaced with live MongoDB data
+  // and all visible views are refreshed.
+  if (new URLSearchParams(location.search).get("preview") === "1" && !PRESENTATION_MODE) return;
+  Promise.all([loadProductsFromAPI(), loadSalesFromAPI()]).then(() => {
+    if (State.activeView === 'overview') renderOverview();
+    if (State.activeView === 'products') renderProductsTable();
+    if (State.activeView === 'sales') renderPOS();
+    if (State.activeView === 'analytics') renderAnalytics();
+  }).catch(() => {
+    // Silently fall back to localStorage data already loaded above
+  });
 }
 
 function saveStore() {
-  localStorage.setItem('vyapar_store', JSON.stringify(State.store));
+  localStorage.setItem(localStoreKey('vyapar_store'), JSON.stringify(State.store));
 }
 
 function saveProducts() {
-  localStorage.setItem('vyapar_products', JSON.stringify(State.products));
+  localStorage.setItem(localStoreKey('vyapar_products'), JSON.stringify(State.products));
 }
 
 function saveSales() {
-  localStorage.setItem('vyapar_sales', JSON.stringify(State.sales));
+  localStorage.setItem(localStoreKey('vyapar_sales'), JSON.stringify(State.sales));
 }
 
 // Store Location Management & Auto-Detection
@@ -610,7 +810,7 @@ async function fallbackIpLocation(silent = false) {
           return;
         }
       }
-    } catch (e2) {}
+    } catch (e2) { }
   }
   updateStoreLocation("Jodhpur, Rajasthan");
 }
@@ -665,7 +865,10 @@ function showToast(title, message, type = 'info') {
 // ==========================================================================
 
 function navigateView(viewName) {
+  // Keep existing bookmarked Analytics forecast links working after the move.
+  if(viewName==='analytics'&&location.hash==='#biForecast')viewName='forecasting';
   State.activeView = viewName;
+  const viewUrl=new URL(location.href);viewUrl.searchParams.set('view',viewName);if(viewName!=='analytics')viewUrl.hash='';history.replaceState(null,'',viewUrl);
 
   // Update Nav links
   document.querySelectorAll('.nav-item').forEach(item => {
@@ -691,9 +894,10 @@ function navigateView(viewName) {
     'overview': 'Store Pulse & Overview',
     'products': 'Product Catalog & Inventory',
     'sales': 'Quick POS Billing & Sales',
-    'analytics': 'Analytics & Demand Trends',
+    'analytics': 'Retail Analytics & Trends',
+    'forecasting': 'Demand Forecasting',
     'wholesaler': 'Wholesaler Network & B2B Pool',
-    'ai-assistant': 'AI Copilot Prototype (Vision & Voice)'
+    'ai-assistant': 'Data-grounded AI Copilot'
   };
   if (breadcrumbCurrent) {
     breadcrumbCurrent.textContent = viewTitles[viewName] || 'Dashboard';
@@ -708,6 +912,8 @@ function navigateView(viewName) {
     renderPOS();
   } else if (viewName === 'analytics') {
     renderAnalytics();
+  } else if (viewName === 'forecasting') {
+    initDemandForecasting();
   } else if (viewName === 'wholesaler') {
     renderWholesalerNetwork();
   } else if (viewName === 'ai-assistant') {
@@ -733,9 +939,10 @@ function renderOverview() {
   const totalInventoryValue = State.products.reduce((acc, p) => acc + (p.stock * p.sellingPrice), 0);
   const totalCostValue = State.products.reduce((acc, p) => acc + (p.stock * p.costPrice), 0);
   const potentialMargin = totalInventoryValue > 0 ? (((totalInventoryValue - totalCostValue) / totalInventoryValue) * 100).toFixed(1) : 0;
-  
+
   // Calculate today's sales
-  const todayTotalSales = State.sales.reduce((acc, s) => acc + s.total, 0);
+  const today=indiaDate(new Date()),todaySales=State.sales.filter(s=>s.createdAt && indiaDate(s.createdAt)===today);
+  const todayTotalSales = todaySales.reduce((acc, s) => acc + s.total, 0);
   const lowStockProducts = State.products.filter(p => p.stock <= p.reorderLevel);
 
   // Update KPI DOM
@@ -752,7 +959,7 @@ function renderOverview() {
   if (kpiSalesToday) kpiSalesToday.textContent = formatINR(todayTotalSales);
 
   const kpiSalesCount = document.getElementById('kpiSalesCount');
-  if (kpiSalesCount) kpiSalesCount.textContent = `${State.sales.length} Bills today`;
+  if (kpiSalesCount) kpiSalesCount.textContent = `${todaySales.length} ${todaySales.length===1?'Bill':'Bills'} today`;
 
   const kpiLowStock = document.getElementById('kpiLowStock');
   if (kpiLowStock) kpiLowStock.textContent = `${lowStockProducts.length} Items`;
@@ -823,6 +1030,11 @@ function renderOverview() {
   initOverviewCharts();
 }
 
+function hourlyReceiptTotals(sales,offset){
+  const target=new Date(Date.now()+330*60000);target.setUTCDate(target.getUTCDate()+offset);const day=target.toISOString().slice(0,10),hours=Array(24).fill(0);
+  for(const sale of sales){if(!sale.createdAt||indiaDate(sale.createdAt)!==day)continue;const hour=new Date(new Date(sale.createdAt).getTime()+330*60000).getUTCHours();hours[hour]+=Math.round(sale.total*100);}
+  return [0,3,6,9,12,15,18,21,23].map(end=>hours.slice(0,end+1).reduce((a,b)=>a+b,0)/100);
+}
 function initOverviewCharts() {
   if (typeof Chart === 'undefined') return;
 
@@ -840,11 +1052,11 @@ function initOverviewCharts() {
     State.charts.hourlySales = new Chart(ctx, {
       type: 'line',
       data: {
-        labels: ['8 AM', '10 AM', '12 PM', '2 PM', '4 PM', '6 PM', '8 PM', '9 PM'],
+        labels: [0,3,6,9,12,15,18,21,23].map(h=>String(h).padStart(2,'0')+':00'),
         datasets: [
           {
             label: "Today's Sales (₹)",
-            data: [1200, 3100, 5400, 7200, 10800, 14200, 17800, 18420],
+            data: hourlyReceiptTotals(State.sales,0),
             borderColor: '#2563eb',
             backgroundColor: gradient,
             borderWidth: 3,
@@ -856,7 +1068,7 @@ function initOverviewCharts() {
           },
           {
             label: "Yesterday (₹)",
-            data: [900, 2400, 4800, 6500, 9200, 12600, 15100, 16200],
+            data: hourlyReceiptTotals(State.sales,-1),
             borderColor: '#94a3b8',
             borderWidth: 2,
             borderDash: [5, 5],
@@ -907,7 +1119,7 @@ function initOverviewCharts() {
     if (State.charts.categoryDoughnut) {
       State.charts.categoryDoughnut.destroy();
     }
-    
+
     // Group inventory value by category
     const catMap = {};
     State.products.forEach(p => {
@@ -961,14 +1173,29 @@ function initOverviewCharts() {
 }
 
 // Quick restock action from overview
-function quickRestockProduct(productId) {
-  const p = State.products.find(item => item.id === productId);
-  if (!p) return;
-  p.stock += 10;
-  saveProducts();
-  showToast("Restocked Product", `Added +10 ${p.unit} of ${p.name}`, "success");
-  renderOverview();
-  renderProductsTable();
+async function quickRestockProduct(productId) {
+  const product = findProductById(productId);
+  if (!product) return;
+
+  const updatedProduct = {
+    ...product,
+    stock: Number(product.stock || 0) + 10
+  };
+
+  try {
+    await apiRequest(`/products/${encodeURIComponent(productId)}`, {
+      method: "PUT",
+      body: JSON.stringify(frontendToBackendProduct(updatedProduct))
+    });
+
+    await loadProductsFromAPI();
+    renderOverview();
+    renderProductsTable();
+    showToast("Restocked Product", `Added +10 ${product.unit} of ${product.name}`, "success");
+  } catch (error) {
+    console.error("Quick restock failed:", error);
+    showToast("Restock Failed", error.message || "Could not restock product.", "danger");
+  }
 }
 
 // ==========================================================================
@@ -982,20 +1209,29 @@ function renderProductsTable() {
   // Filter & Search
   let filtered = [...State.products];
 
-  // 1. Text Search (name, SKU, barcode, supplier)
+  // 1. Text Search (name, brand, SKU, barcode, supplier)
   if (State.productSearchTerm.trim()) {
     const q = State.productSearchTerm.toLowerCase();
     filtered = filtered.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      p.sku.toLowerCase().includes(q) ||
-      p.barcode.includes(q) ||
-      p.supplier.toLowerCase().includes(q)
+      (p.name && p.name.toLowerCase().includes(q)) ||
+      (p.sku && p.sku.toLowerCase().includes(q)) ||
+      (p.barcode && String(p.barcode).toLowerCase().includes(q)) ||
+      (p.supplier && p.supplier.toLowerCase().includes(q)) ||
+      (p.category && p.category.toLowerCase().includes(q))
     );
   }
 
-  // 2. Category Filter
+  // 2. Category Filter (with Kirana alias normalization)
   if (State.categoryFilter !== 'ALL') {
-    filtered = filtered.filter(p => p.category === State.categoryFilter);
+    filtered = filtered.filter(p => {
+      if (State.categoryFilter === 'Snacks & Beverages' || State.categoryFilter === 'Snacks & Tea') {
+        return p.category === 'Snacks & Beverages' || p.category === 'Snacks & Tea';
+      }
+      if (State.categoryFilter === 'Personal & Home Care' || State.categoryFilter === 'Home & Personal Care') {
+        return p.category === 'Personal & Home Care' || p.category === 'Home & Personal Care';
+      }
+      return p.category === State.categoryFilter;
+    });
   }
 
   // 3. Stock Level Filter
@@ -1038,7 +1274,7 @@ function renderProductsTable() {
   }
 
   tbody.innerHTML = filtered.map(p => {
-    const marginPct = (((p.sellingPrice - p.costPrice) / p.sellingPrice) * 100).toFixed(0);
+    const marginPct = p.sellingPrice>0?(((p.sellingPrice - p.costPrice) / p.sellingPrice) * 100).toFixed(0):'—';
     const isLow = p.stock <= p.reorderLevel && p.stock > 0;
     const isOut = p.stock === 0;
 
@@ -1099,15 +1335,29 @@ function renderProductsTable() {
   }).join('');
 }
 
-function quickAdjustProductStock(productId, delta) {
-  const p = State.products.find(item => item.id === productId);
-  if (!p) return;
-  const newStock = Math.max(0, p.stock + delta);
-  p.stock = newStock;
-  saveProducts();
-  renderProductsTable();
-  // Also refresh overview numbers
-  renderOverview();
+async function quickAdjustProductStock(productId, delta) {
+  const product = findProductById(productId);
+  if (!product) return;
+
+  const updatedProduct = {
+    ...product,
+    stock: Math.max(0, Number(product.stock || 0) + Number(delta || 0))
+  };
+
+  try {
+    await apiRequest(`/products/${encodeURIComponent(productId)}`, {
+      method: "PUT",
+      body: JSON.stringify(frontendToBackendProduct(updatedProduct))
+    });
+
+    await loadProductsFromAPI();
+    renderProductsTable();
+    renderOverview();
+    showToast("Stock Updated", `${product.name} stock updated.`, "success");
+  } catch (error) {
+    console.error("Stock adjustment failed:", error);
+    showToast("Stock Update Failed", error.message || "Could not update stock.", "danger");
+  }
 }
 
 // Add/Edit Product Modal Handlers
@@ -1126,7 +1376,7 @@ function openEditProductModal(productId) {
   if (!p) return;
   editingProductId = productId;
   document.getElementById('productModalTitle').textContent = 'Edit Product Details';
-  
+
   document.getElementById('prodId').value = p.id;
   document.getElementById('prodName').value = p.name;
   document.getElementById('prodPackSize').value = p.packSize || '';
@@ -1139,7 +1389,7 @@ function openEditProductModal(productId) {
   document.getElementById('prodUnit').value = p.unit;
   document.getElementById('prodReorderLevel').value = p.reorderLevel;
   document.getElementById('prodSupplier').value = p.supplier;
-  
+
   document.getElementById('productModalBackdrop').classList.add('active');
 }
 
@@ -1147,8 +1397,9 @@ function closeProductModal() {
   document.getElementById('productModalBackdrop').classList.remove('active');
 }
 
-function saveProductForm(e) {
+async function saveProductForm(e) {
   e.preventDefault();
+
   const name = document.getElementById('prodName').value.trim();
   const packSize = document.getElementById('prodPackSize').value.trim();
   const category = document.getElementById('prodCategory').value;
@@ -1156,79 +1407,91 @@ function saveProductForm(e) {
   const barcode = document.getElementById('prodBarcode').value.trim() || '890' + Math.floor(1000000000 + Math.random() * 9000000000);
   const costPrice = parseFloat(document.getElementById('prodCostPrice').value) || 0;
   const sellingPrice = parseFloat(document.getElementById('prodSellingPrice').value) || 0;
-  const stock = parseInt(document.getElementById('prodStock').value) || 0;
+  const stock = parseInt(document.getElementById('prodStock').value, 10) || 0;
   const unit = document.getElementById('prodUnit').value.trim() || 'Unit';
-  const reorderLevel = parseInt(document.getElementById('prodReorderLevel').value) || 10;
-  const supplier = document.getElementById('prodSupplier').value.trim() || 'Local Pune Wholesaler';
+  const reorderInput=document.getElementById('prodReorderLevel').value;
+  const reorderLevel = reorderInput===''?10:parseInt(reorderInput,10);
+  const supplier = document.getElementById('prodSupplier').value.trim() || 'Local Wholesaler';
 
-  if (!name || sellingPrice <= 0) {
-    showToast("Validation Error", "Please provide a valid product name and selling price.", "danger");
+  if (!name || !sku || sellingPrice <= 0 || stock < 0 || reorderLevel < 0) {
+    showToast("Validation Error", "Provide a product name, SKU, valid price, and non-negative stock values.", "danger");
     return;
   }
 
-  // Emoji picker based on category
   const categoryEmojis = {
     'Staples & Grains': '🌾',
     'Edible Oils': '🌻',
     'Dairy & Bakery': '🧈',
     'Snacks & Beverages': '🍪',
+    'Snacks & Tea': '🍪',
     'Spices & Masalas': '🌶️',
-    'Personal & Home Care': '🧼'
+    'Personal & Home Care': '🧼',
+    'Home & Personal Care': '🧼'
   };
 
-  if (editingProductId) {
-    // Update existing
-    const p = State.products.find(item => item.id === editingProductId);
-    if (p) {
-      p.name = name;
-      p.packSize = packSize;
-      p.category = category;
-      p.sku = sku;
-      p.barcode = barcode;
-      p.costPrice = costPrice;
-      p.sellingPrice = sellingPrice;
-      p.stock = stock;
-      p.unit = unit;
-      p.reorderLevel = reorderLevel;
-      p.supplier = supplier;
-      showToast("Product Updated", `${name} details updated successfully.`, "success");
-    }
-  } else {
-    // Create new
-    const newProduct = {
-      id: `PRD-${(State.products.length + 1).toString().padStart(3, '0')}`,
-      name,
-      packSize,
-      category,
-      sku,
-      barcode,
-      costPrice,
-      sellingPrice,
-      stock,
-      unit,
-      reorderLevel,
-      supplier,
-      emoji: categoryEmojis[category] || '📦'
-    };
-    State.products.unshift(newProduct);
-    showToast("Product Created", `${name} added to inventory.`, "success");
-  }
+  const productData = {
+    name, packSize, category, sku, barcode, costPrice, sellingPrice,
+    stock, unit, reorderLevel, supplier,
+    emoji: categoryEmojis[category] || '📦'
+  };
 
-  saveProducts();
-  closeProductModal();
-  renderProductsTable();
-  renderOverview();
+  try {
+    if (editingProductId) {
+      const existing = findProductById(editingProductId);
+      if (!existing) {
+        throw new Error("Product was not found. Refresh the product list and try again.");
+      }
+
+      await apiRequest(`/products/${encodeURIComponent(editingProductId)}`, {
+        method: "PUT",
+        body: JSON.stringify(frontendToBackendProduct(productData))
+      });
+
+      // Reload BEFORE showing success so we know the backend confirmed it
+      await loadProductsFromAPI();
+      closeProductModal();
+      renderProductsTable();
+      renderOverview();
+      showToast("Product Updated", `${name} details updated successfully.`, "success");
+    } else {
+      await apiRequest("/products", {
+        method: "POST",
+        body: JSON.stringify(frontendToBackendProduct(productData))
+      });
+
+      // Reload BEFORE showing success so we know the backend confirmed it
+      await loadProductsFromAPI();
+      closeProductModal();
+      renderProductsTable();
+      renderOverview();
+      showToast("Product Created", `${name} added to inventory.`, "success");
+    }
+  } catch (error) {
+    console.error("Save product failed:", error);
+    showToast("Save Failed", error.message || "Could not save product.", "danger");
+  }
 }
 
-function confirmDeleteProduct(productId) {
-  const p = State.products.find(item => item.id === productId);
-  if (!p) return;
-  if (confirm(`Are you sure you want to delete "${p.name}" from your catalog?`)) {
-    State.products = State.products.filter(item => item.id !== productId);
-    saveProducts();
-    showToast("Product Deleted", `${p.name} removed from catalog.`, "warning");
+async function confirmDeleteProduct(productId) {
+  const product = findProductById(productId);
+  if (!product) return;
+
+  if (!confirm(`Are you sure you want to delete "${product.name}" from your catalog?`)) {
+    return;
+  }
+
+  try {
+    await apiRequest(`/products/${encodeURIComponent(productId)}`, {
+      method: "DELETE"
+    });
+
+    await loadProductsFromAPI();
+    showToast("Product Deleted", `${product.name} removed from catalog.`, "warning");
     renderProductsTable();
     renderOverview();
+  } catch (error) {
+    console.error("Delete product failed:", error);
+    showToast("Delete Failed", error.message || "Could not delete product.", "danger");
   }
 }
 
@@ -1282,14 +1545,23 @@ function renderPOSCatalog() {
   if (posSearchQuery.trim()) {
     const q = posSearchQuery.toLowerCase();
     list = list.filter(p =>
-      p.name.toLowerCase().includes(q) ||
-      p.sku.toLowerCase().includes(q) ||
-      p.barcode.includes(q)
+      (p.name && p.name.toLowerCase().includes(q)) ||
+      (p.sku && p.sku.toLowerCase().includes(q)) ||
+      (p.barcode && String(p.barcode).toLowerCase().includes(q)) ||
+      (p.category && p.category.toLowerCase().includes(q))
     );
   }
 
   if (posCategoryFilter !== 'ALL') {
-    list = list.filter(p => p.category === posCategoryFilter);
+    list = list.filter(p => {
+      if (posCategoryFilter === 'Snacks & Beverages' || posCategoryFilter === 'Snacks & Tea') {
+        return p.category === 'Snacks & Beverages' || p.category === 'Snacks & Tea';
+      }
+      if (posCategoryFilter === 'Personal & Home Care' || posCategoryFilter === 'Home & Personal Care') {
+        return p.category === 'Personal & Home Care' || p.category === 'Home & Personal Care';
+      }
+      return p.category === posCategoryFilter;
+    });
   }
 
   if (list.length === 0) {
@@ -1321,15 +1593,10 @@ function renderPOSCatalog() {
   }).join('');
 }
 
-function simulateBarcodeScan() {
-  const inStockProducts = State.products.filter(p => p.stock > 0);
-  if (inStockProducts.length === 0) {
-    showToast("No Stock", "No products available to scan.", "warning");
-    return;
-  }
-  const randomProduct = inStockProducts[Math.floor(Math.random() * inStockProducts.length)];
-  addItemToPOSCart(randomProduct.id);
-  showToast("Barcode Scanned! 🎯", `${randomProduct.name} (${randomProduct.barcode}) added to bill.`, "success");
+function focusBarcodeEntry() {
+  const input = document.getElementById('posCatalogSearchInput');
+  if (input) { input.focus(); input.select(); }
+  showToast("Barcode entry", "Type a barcode or SKU, or use a USB reader, then select the matching product.", "info");
 }
 
 function addItemToPOSCart(productId) {
@@ -1455,52 +1722,79 @@ function setPOSPaymentMode(mode) {
   });
 }
 
-function completeSaleTransaction() {
+async function completeSaleTransaction() {
   if (State.cart.length === 0) return;
 
   const custNameInput = document.getElementById('posCustomerName');
+  const custPhoneInput = document.getElementById('posCustomerPhone');
   const custName = (custNameInput && custNameInput.value.trim()) || "Counter Customer";
+  const custPhone = (custPhoneInput && custPhoneInput.value.trim()) || "";
+
+  const completeBtn = document.getElementById('btnCompleteSale');
+  if (completeBtn) completeBtn.disabled = true;
 
   const total = State.cart.reduce((acc, item) => acc + (item.qty * item.price), 0);
   const newInvoiceId = `INV-2026-${Math.floor(1050 + Math.random() * 8900)}`;
 
-  // Deduct stock
-  State.cart.forEach(cartItem => {
-    const prod = State.products.find(p => p.id === cartItem.productId);
-    if (prod) {
-      prod.stock = Math.max(0, prod.stock - cartItem.qty);
-    }
-  });
-
-  // Record Sale
-  const saleRecord = {
+  const salePayload = {
     id: newInvoiceId,
-    time: "Just now",
-    date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-    customer: custName,
-    items: State.cart.map(c => ({ name: c.name, qty: c.qty, price: c.price })),
-    total: total,
-    paymentMode: State.cartPaymentMode
+    customer_name: custName,
+    customer_phone: custPhone,
+    payment_mode: State.cartPaymentMode,
+    discount: 0.0,
+    items: State.cart.map(item => ({
+      productId: item.productId,
+      name: item.name,
+      qty: Number(item.qty),
+      price: Number(item.price),
+      unit: item.unit || "Unit"
+    }))
   };
 
-  State.sales.unshift(saleRecord);
-  saveProducts();
-  saveSales();
+  try {
+    const response = await apiRequest("/sales", {
+      method: "POST",
+      body: JSON.stringify(salePayload)
+    });
 
-  // Show Cash Memo / Receipt Modal
-  renderSaleReceiptModal(saleRecord);
+    const saleRecord = {
+      id: response.invoice_id || newInvoiceId,
+      createdAt: response.created_at || new Date().toISOString(),
+      time: "Just now",
+      date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+      customer: custName,
+      items: State.cart.map(c => ({ name: c.name, qty: c.qty, price: c.price })),
+      total: Number(response.total || total),
+      paymentMode: State.cartPaymentMode
+    };
 
-  // Clear Cart
-  State.cart = [];
-  if (custNameInput) custNameInput.value = '';
-  const custPhoneInput = document.getElementById('posCustomerPhone');
-  if (custPhoneInput) custPhoneInput.value = '';
+    State.sales.unshift(saleRecord);
+    saveSales();
 
-  renderPOSCart();
-  renderPOSCatalog();
-  renderOverview();
+    // Reload products and sales from MongoDB
+    await loadProductsFromAPI();
+    await loadSalesFromAPI();
 
-  showToast("Sale Recorded", `Bill ${newInvoiceId} of ${formatINR(total)} completed via ${saleRecord.paymentMode}!`, "success");
+    // Show Cash Memo / Receipt Modal
+    renderSaleReceiptModal(saleRecord);
+
+    // Clear Cart
+    State.cart = [];
+    if (custNameInput) custNameInput.value = '';
+    if (custPhoneInput) custPhoneInput.value = '';
+
+    renderPOSCart();
+    renderPOSCatalog();
+    renderOverview();
+    renderProductsTable();
+
+    showToast("Sale Completed", `Bill ${saleRecord.id} saved to ${PRESENTATION_MODE?'the local sample database':'MongoDB'}. Stock deducted!`, "success");
+  } catch (error) {
+    console.error("Sale transaction failed:", error);
+    showToast("Sale Failed", error.message || "Could not record sale.", "danger");
+  } finally {
+    if (completeBtn) completeBtn.disabled = State.cart.length === 0;
+  }
 }
 
 function renderSaleReceiptModal(sale) {
@@ -1520,8 +1814,8 @@ function renderSaleReceiptModal(sale) {
     <div class="receipt-header">
       <div class="receipt-store-title">${State.store.name || 'Lakshmi Kirana & General Store'}</div>
       <div style="font-size: 0.72rem; color: #555;">Main Road, ${State.store.location}</div>
-      <div style="font-size: 0.72rem; color: #555;">GSTIN: 27AABCL1234F1Z9 • Ph: +91 98230 11223</div>
-      <div style="margin-top: 6px; font-weight: 700; font-size: 0.85rem;">TAX INVOICE / CASH MEMO</div>
+      <div style="font-size: 0.72rem; color: #555;">${PRESENTATION_MODE?'Sample store details · presentation only':'GSTIN: 27AABCL1234F1Z9 • Ph: +91 98230 11223'}</div>
+      <div style="margin-top: 6px; font-weight: 700; font-size: 0.85rem;">${PRESENTATION_MODE?'DEMONSTRATION RECEIPT · NO PAYMENT COLLECTED':'TAX INVOICE / CASH MEMO'}</div>
     </div>
     
     <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 8px;">
@@ -1553,12 +1847,12 @@ function renderSaleReceiptModal(sale) {
 
     <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 15px;">
       <div><strong>Payment Mode:</strong> ${sale.paymentMode}</div>
-      <div><strong>Status:</strong> PAID ✅</div>
+      <div><strong>Status:</strong> ${PRESENTATION_MODE?'SIMULATED':'PAID ✅'}</div>
     </div>
 
     <div style="text-align: center; font-size: 0.7rem; color: #666;">
       <div>Thank you for shopping at Lakshmi Kirana! 🛍️</div>
-      <div>For UPI or digital copy, visit: kirana.vyapar.ai/bills</div>
+      <div>${PRESENTATION_MODE?'Local demonstration only. No payment was collected.':'For UPI or digital copy, visit: kirana.vyapar.ai/bills'}</div>
     </div>
   `;
 
@@ -1580,133 +1874,10 @@ function printReceipt() {
 }
 
 // ==========================================================================
-// 8. Analytics & Demand Insights
+// 8. Analytics & Demand Insights (Favorita Dataset Integration & Date Filters)
 // ==========================================================================
 
-function renderAnalytics() {
-  // Best selling products leaderboard calculation
-  const productSalesMap = {};
-  State.sales.forEach(s => {
-    s.items.forEach(item => {
-      if (!productSalesMap[item.name]) {
-        productSalesMap[item.name] = { qty: 0, revenue: 0 };
-      }
-      productSalesMap[item.name].qty += item.qty;
-      productSalesMap[item.name].revenue += item.qty * item.price;
-    });
-  });
-
-  const sortedLeaderboard = Object.entries(productSalesMap)
-    .sort((a, b) => b[1].revenue - a[1].revenue)
-    .slice(0, 5);
-
-  const bestsellersContainer = document.getElementById('analyticsBestsellersList');
-  if (bestsellersContainer) {
-    bestsellersContainer.innerHTML = sortedLeaderboard.map(([name, data], idx) => `
-      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--slate-100);">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="width: 26px; height: 26px; border-radius: 50%; background: ${idx === 0 ? '#fef3c7' : '#f1f5f9'}; color: ${idx === 0 ? '#b45309' : '#64748b'}; font-weight: 800; font-size: 0.75rem; display: flex; align-items: center; justify-content: center;">
-            #${idx + 1}
-          </div>
-          <div>
-            <div style="font-size: 0.85rem; font-weight: 700; color: var(--slate-900);">${name}</div>
-            <div style="font-size: 0.72rem; color: var(--slate-500);">${data.qty} units sold</div>
-          </div>
-        </div>
-        <div style="text-align: right;">
-          <div style="font-weight: 800; color: var(--slate-900); font-size: 0.9rem;">${formatINRWithDecimals(data.revenue)}</div>
-          <div style="font-size: 0.68rem; color: var(--success-600); font-weight: 700;">High Velocity</div>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  // Analytics Charts
-  if (typeof Chart === 'undefined') return;
-
-  // 1. Weekly Trends Combo Chart
-  const weeklyCanvas = document.getElementById('weeklyTrendsChart');
-  if (weeklyCanvas) {
-    if (State.charts.weeklyTrends) State.charts.weeklyTrends.destroy();
-    const ctx = weeklyCanvas.getContext('2d');
-    State.charts.weeklyTrends = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: ['Thu (8 Oct)', 'Fri (9 Oct)', 'Sat (10 Oct)', 'Sun (11 Oct)', 'Mon (12 Oct)', 'Tue (13 Oct)', 'Today (14 Oct)'],
-        datasets: [
-          {
-            type: 'bar',
-            label: 'Sales Revenue (₹)',
-            data: [14200, 16800, 24500, 26800, 15400, 16200, 18420],
-            backgroundColor: '#3b82f6',
-            borderRadius: 6
-          },
-          {
-            type: 'line',
-            label: 'Estimated Profit Margin (₹)',
-            data: [2800, 3400, 5200, 5800, 3100, 3350, 3850],
-            borderColor: '#10b981',
-            borderWidth: 3,
-            pointBackgroundColor: '#10b981',
-            tension: 0.3
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'top', labels: { font: { family: 'Plus Jakarta Sans', weight: '600' } } }
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: {
-              callback: v => '₹' + (v >= 1000 ? (v / 1000) + 'k' : v)
-            }
-          }
-        }
-      }
-    });
-  }
-
-  // 2. Margin Bar Chart
-  const marginCanvas = document.getElementById('marginBarChart');
-  if (marginCanvas) {
-    if (State.charts.marginBar) State.charts.marginBar.destroy();
-    const ctx = marginCanvas.getContext('2d');
-    State.charts.marginBar = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: ['Staples', 'Edible Oils', 'Dairy', 'Snacks', 'Spices', 'Personal Care'],
-        datasets: [{
-          label: 'Average Gross Margin (%)',
-          data: [14.5, 12.8, 11.2, 18.4, 21.5, 19.8],
-          backgroundColor: ['#2563eb', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4'],
-          borderRadius: 4
-        }]
-      },
-      options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: c => ` Gross Margin: ${c.parsed.x}%`
-            }
-          }
-        },
-        scales: {
-          x: {
-            ticks: { callback: v => v + '%' }
-          }
-        }
-      }
-    });
-  }
-}
+// Favorita exploration is implemented in analytics.js.
 
 // ==========================================================================
 // 9. Wholesaler Network & B2B Restocking Logic
@@ -1832,14 +2003,14 @@ function joinWholesalePool(poolId) {
 }
 
 function generateCombinedPurchaseOrder() {
-  const lowStock = State.products.filter(p => p.stock <= p.reorderLevel);
-  if (lowStock.length === 0) {
-    showToast("No Shortages", "All product stock levels are currently healthy.", "info");
+  navigateView('ai-assistant');
+  const input=document.getElementById('copilotTextInput');
+  if(!input||!window.submitCopilotQuery){
+    showToast('Business assistant unavailable','Open the assistant to prepare a purchase order from current stock.','error');
     return;
   }
-  const totalPO = lowStock.reduce((acc, p) => acc + (p.reorderLevel * 2 * p.costPrice), 0);
-  const poNumber = `PO-PUNE-${Math.floor(100 + Math.random() * 900)}`;
-  showToast("Purchase Order Generated", `Created combined PO #${poNumber} for ${formatINR(totalPO)} to Pune Mandi Network!`, "success");
+  input.value='Prepare a purchase order for low-stock products';
+  window.submitCopilotQuery();
 }
 
 function simulateWholesalerCall(name, phone) {
@@ -1851,514 +2022,9 @@ function simulateWholesalerWhatsApp(name) {
 }
 
 // ==========================================================================
-// 10. AI Assistant (Vision & Vernacular Voice Prototypes)
+// 10. Data-grounded Copilot
 // ==========================================================================
-
-function initAIAssistant() {
-  // Preset demo trigger buttons
-  const sampleScans = {
-    'atta': {
-      name: "Aashirvaad Shudh Chakki Atta 5kg",
-      sku: "SKU-ATT-001",
-      barcode: "8901030882104",
-      confidence: "98.4%",
-      estimatedPrice: 245.00,
-      packagingStatus: "Intact Seal",
-      suggestedAction: "In Stock (8 units) - Add 10 units"
-    },
-    'maggi': {
-      name: "Maggi 2-Minute Masala Noodles 70g",
-      sku: "SKU-MAG-004",
-      barcode: "8901058843217",
-      confidence: "96.8%",
-      estimatedPrice: 14.00,
-      packagingStatus: "Multipack 4x",
-      suggestedAction: "In Stock (96 units) - Ready to Bill"
-    },
-    'dettol': {
-      name: "Dettol Antiseptic Liquid 250ml",
-      sku: "SKU-DET-008",
-      barcode: "8901396112019",
-      confidence: "94.2%",
-      estimatedPrice: 156.00,
-      packagingStatus: "Bottle Intact",
-      suggestedAction: "Low Stock (5 units) - Restock Recommended"
-    }
-  };
-
-  window.simulateVisionDetection = function(presetKey) {
-    const item = sampleScans[presetKey];
-    if (!item) return;
-
-    const overlay = document.getElementById('visionBoundingBox');
-    const label = document.getElementById('visionConfidenceLabel');
-    const details = document.getElementById('visionDetectedDetails');
-
-    if (overlay) overlay.style.display = 'flex';
-    if (label) label.textContent = `${item.name.slice(0, 18)}... [${item.confidence}]`;
-
-    if (details) {
-      details.innerHTML = `
-        <div>
-          <div style="font-size: 0.72rem; color: #38bdf8; font-weight: 700; text-transform: uppercase;">Vision AI Identified Product</div>
-          <div style="font-size: 1rem; font-weight: 800; color: #fff;">${item.name}</div>
-          <div style="font-size: 0.75rem; color: #94a3b8; font-family: var(--font-mono);">Barcode: ${item.barcode} • Est. Rate: ${formatINRWithDecimals(item.estimatedPrice)}</div>
-          <div style="font-size: 0.75rem; color: #4ade80; margin-top: 3px;">Status: ${item.packagingStatus}</div>
-        </div>
-        <div style="display: flex; gap: 0.5rem;">
-          <button class="btn-white-solid" onclick="addDetectedItemToBill('${item.barcode}')">
-            + Add to Bill
-          </button>
-        </div>
-      `;
-    }
-
-    showToast("Product Detected", `Camera detected ${item.name} with ${item.confidence} confidence.`, "success");
-  };
-
-  window.addDetectedItemToBill = function(barcode) {
-    const p = State.products.find(prod => prod.barcode === barcode);
-    if (p) {
-      addItemToPOSCart(p.id);
-      navigateView('sales');
-      showToast("Added to Bill", `Added 1x ${p.name} to active POS bill.`, "success");
-    }
-  };
-
-  // Vernacular Voice Copilot Multi-Language Dataset
-  const VOICE_SAMPLES_BY_LANG = {
-    "Hindi": [
-      {
-        query: "दो पैकेट आशीर्वाद आटा और एक तेल बेचो",
-        label: "Record Sale →",
-        intent: "POS_ADD_ITEMS",
-        entities: "Aashirvaad Atta (qty: 2), Sunflower Oil (qty: 1)",
-        response: "2 पैकेट आशीर्वाद आटा और 1 पैकेट तेल बिल में जोड़ दिए गए हैं। कुल राशि: ₹638",
-        actionText: "Load Items into POS Cart",
-        execute: () => {
-          const atta = State.products.find(p => p.sku === 'SKU-ATT-001');
-          const oil = State.products.find(p => p.sku === 'SKU-OIL-002');
-          if (atta) State.cart.push({ productId: atta.id, name: atta.name, price: atta.sellingPrice, unit: atta.unit, qty: 2 });
-          if (oil) State.cart.push({ productId: oil.id, name: oil.name, price: oil.sellingPrice, unit: oil.unit, qty: 1 });
-          navigateView('sales');
-          showToast("Voice Action Executed", "Added 2x Atta and 1x Oil to Active Cart via Hindi voice command!", "success");
-        }
-      },
-      {
-        query: "टाटा नमक का स्टॉक कितना बचा है?",
-        label: "Check Stock →",
-        intent: "CHECK_STOCK",
-        entities: "Item: Tata Salt",
-        response: "टाटा नमक का वर्तमान स्टॉक 45 पैकेट उपलब्ध है। यह पर्याप्त मात्रा में है।",
-        actionText: "Open Product in Table",
-        execute: () => {
-          State.productSearchTerm = "Tata Salt";
-          navigateView('products');
-          const input = document.getElementById('productSearchInput');
-          if (input) input.value = "Tata Salt";
-          renderProductsTable();
-        }
-      },
-      {
-        query: "आज का टोटल गल्ला कितना हुआ?",
-        label: "Today's GMV →",
-        intent: "QUERY_TODAY_SALES",
-        entities: "Period: Today",
-        response: "आज शाम तक 38 बिल बने हैं। कुल बिक्री ₹18,420 हुई है।",
-        actionText: "View Overview Dashboard",
-        execute: () => {
-          navigateView('overview');
-        }
-      },
-      {
-        query: "MDH देगी मिर्च का नया भाव 85 रुपया करो",
-        label: "Update Price →",
-        intent: "UPDATE_PRICE",
-        entities: "Item: MDH Deggi Mirch, New Price: 85",
-        response: "MDH देगी मिर्च का विक्रय मूल्य ₹82 से बदलकर ₹85 कर दिया गया है।",
-        actionText: "Update Rate Now",
-        execute: () => {
-          const item = State.products.find(p => p.sku === 'SKU-MDH-009');
-          if (item) {
-            item.sellingPrice = 85.00;
-            saveProducts();
-            showToast("Rate Updated", "MDH Deggi Mirch price updated to ₹85.00", "success");
-          }
-        }
-      }
-    ],
-    "English": [
-      {
-        query: "Sell 2 packets of Aashirvaad Atta and 1 Sunflower Oil",
-        label: "Record Sale →",
-        intent: "POS_ADD_ITEMS",
-        entities: "Aashirvaad Atta (qty: 2), Sunflower Oil (qty: 1)",
-        response: "Added 2 packs of Aashirvaad Atta and 1 Sunflower Oil to the active bill. Total: ₹638.00",
-        actionText: "Load Items into POS Cart",
-        execute: () => {
-          const atta = State.products.find(p => p.sku === 'SKU-ATT-001');
-          const oil = State.products.find(p => p.sku === 'SKU-OIL-002');
-          if (atta) State.cart.push({ productId: atta.id, name: atta.name, price: atta.sellingPrice, unit: atta.unit, qty: 2 });
-          if (oil) State.cart.push({ productId: oil.id, name: oil.name, price: oil.sellingPrice, unit: oil.unit, qty: 1 });
-          navigateView('sales');
-          showToast("Voice Action Executed", "Added 2x Atta and 1x Oil to Active Cart via English voice command!", "success");
-        }
-      },
-      {
-        query: "What is the current stock of Tata Salt?",
-        label: "Check Stock →",
-        intent: "CHECK_STOCK",
-        entities: "Item: Tata Salt",
-        response: "Tata Salt inventory is at 45 packets. Stock level is healthy.",
-        actionText: "Open Product in Table",
-        execute: () => {
-          State.productSearchTerm = "Tata Salt";
-          navigateView('products');
-          const input = document.getElementById('productSearchInput');
-          if (input) input.value = "Tata Salt";
-          renderProductsTable();
-        }
-      },
-      {
-        query: "What are today's total store sales?",
-        label: "Today's GMV →",
-        intent: "QUERY_TODAY_SALES",
-        entities: "Period: Today",
-        response: "Today's total sales stand at ₹18,420 across 38 customer bills.",
-        actionText: "View Overview Dashboard",
-        execute: () => {
-          navigateView('overview');
-        }
-      },
-      {
-        query: "Update MDH Deggi Mirch selling price to 85 rupees",
-        label: "Update Price →",
-        intent: "UPDATE_PRICE",
-        entities: "Item: MDH Deggi Mirch, New Price: 85",
-        response: "MDH Deggi Mirch selling rate has been updated from ₹82 to ₹85.",
-        actionText: "Update Rate Now",
-        execute: () => {
-          const item = State.products.find(p => p.sku === 'SKU-MDH-009');
-          if (item) {
-            item.sellingPrice = 85.00;
-            saveProducts();
-            showToast("Rate Updated", "MDH Deggi Mirch price updated to ₹85.00", "success");
-          }
-        }
-      }
-    ],
-    "Marathi": [
-      {
-        query: "दोन पाकिटं आशीर्वाद पीठ आणि एक तेल विका",
-        label: "विक्री नोंदवा →",
-        intent: "POS_ADD_ITEMS",
-        entities: "Aashirvaad Atta (qty: 2), Sunflower Oil (qty: 1)",
-        response: "2 पाकिटं आशीर्वाद पीठ आणि 1 पाकीट तेल बिलामध्ये जोडले गेले आहेत. एकूण रक्कम: ₹638",
-        actionText: "बिलामध्ये जोडा (Load into POS)",
-        execute: () => {
-          const atta = State.products.find(p => p.sku === 'SKU-ATT-001');
-          const oil = State.products.find(p => p.sku === 'SKU-OIL-002');
-          if (atta) State.cart.push({ productId: atta.id, name: atta.name, price: atta.sellingPrice, unit: atta.unit, qty: 2 });
-          if (oil) State.cart.push({ productId: oil.id, name: oil.name, price: oil.sellingPrice, unit: oil.unit, qty: 1 });
-          navigateView('sales');
-          showToast("व्हॉइस कृती पूर्ण", "आशीर्वाद पीठ व तेल बिलात जोडले!", "success");
-        }
-      },
-      {
-        query: "टाटा मिठाचा साठा किती शिल्लक आहे?",
-        label: "साठा तपासा →",
-        intent: "CHECK_STOCK",
-        entities: "Item: Tata Salt",
-        response: "टाटा मिठाचा साठा 45 पाकिटं उपलब्ध आहे. साठा पुरेसा आहे.",
-        actionText: "उत्पादन तक्त्यात पहा",
-        execute: () => {
-          State.productSearchTerm = "Tata Salt";
-          navigateView('products');
-          const input = document.getElementById('productSearchInput');
-          if (input) input.value = "Tata Salt";
-          renderProductsTable();
-        }
-      },
-      {
-        query: "आजचा एकूण गल्ला किती झाला?",
-        label: "एकूण गल्ला →",
-        intent: "QUERY_TODAY_SALES",
-        entities: "Period: Today",
-        response: "आज एकूण 38 बिले तयार झाली आहेत. एकूण गल्ला ₹18,420 झाला आहे.",
-        actionText: "डॅशबोर्ड पहा",
-        execute: () => {
-          navigateView('overview');
-        }
-      },
-      {
-        query: "MDH मिरचीचा नवीन भाव 85 रुपये करा",
-        label: "दर बदला →",
-        intent: "UPDATE_PRICE",
-        entities: "Item: MDH Deggi Mirch, New Price: 85",
-        response: "MDH मिरचीचा विक्री दर ₹82 वरून ₹85 करण्यात आला आहे.",
-        actionText: "दर अद्यतनित करा",
-        execute: () => {
-          const item = State.products.find(p => p.sku === 'SKU-MDH-009');
-          if (item) {
-            item.sellingPrice = 85.00;
-            saveProducts();
-            showToast("दर बदलला", "MDH मिरचीचा दर ₹85 करण्यात आला.", "success");
-          }
-        }
-      }
-    ],
-    "Hinglish": [
-      {
-        query: "2 packet Aashirvaad Atta aur 1 oil add karo bill mein",
-        label: "Record Sale →",
-        intent: "POS_ADD_ITEMS",
-        entities: "Aashirvaad Atta (qty: 2), Sunflower Oil (qty: 1)",
-        response: "2 packets Aashirvaad Atta aur 1 Oil bill mein add kar diya hai. Total amount: ₹638",
-        actionText: "Load Items into POS Cart",
-        execute: () => {
-          const atta = State.products.find(p => p.sku === 'SKU-ATT-001');
-          const oil = State.products.find(p => p.sku === 'SKU-OIL-002');
-          if (atta) State.cart.push({ productId: atta.id, name: atta.name, price: atta.sellingPrice, unit: atta.unit, qty: 2 });
-          if (oil) State.cart.push({ productId: oil.id, name: oil.name, price: oil.sellingPrice, unit: oil.unit, qty: 1 });
-          navigateView('sales');
-          showToast("Voice Action Executed", "Added 2x Atta and 1x Oil to Active Cart!", "success");
-        }
-      },
-      {
-        query: "Tata Salt ka stock kitna bacha hai?",
-        label: "Check Stock →",
-        intent: "CHECK_STOCK",
-        entities: "Item: Tata Salt",
-        response: "Tata Salt ka current stock 45 packets available hai. Healthy inventory level.",
-        actionText: "Open Product in Table",
-        execute: () => {
-          State.productSearchTerm = "Tata Salt";
-          navigateView('products');
-          const input = document.getElementById('productSearchInput');
-          if (input) input.value = "Tata Salt";
-          renderProductsTable();
-        }
-      },
-      {
-        query: "Aaj ka total galla kitna hua?",
-        label: "Today's GMV →",
-        intent: "QUERY_TODAY_SALES",
-        entities: "Period: Today",
-        response: "Aaj abhi tak 38 bills bane hain. Total sale ₹18,420 hui hai.",
-        actionText: "View Overview Dashboard",
-        execute: () => {
-          navigateView('overview');
-        }
-      },
-      {
-        query: "MDH mirch ka new rate 85 rupees update karo",
-        label: "Update Price →",
-        intent: "UPDATE_PRICE",
-        entities: "Item: MDH Deggi Mirch, New Price: 85",
-        response: "MDH mirch ka rate ₹82 se update karke ₹85 kar diya gaya hai.",
-        actionText: "Update Rate Now",
-        execute: () => {
-          const item = State.products.find(p => p.sku === 'SKU-MDH-009');
-          if (item) {
-            item.sellingPrice = 85.00;
-            saveProducts();
-            showToast("Rate Updated", "MDH Deggi Mirch price updated to ₹85.00", "success");
-          }
-        }
-      }
-    ],
-    "Tamil": [
-      {
-        query: "2 ஆசீர்வாத் மாவு மற்றும் 1 எண்ணெய் பில் போடுங்க",
-        label: "விற்பனை பதிவு →",
-        intent: "POS_ADD_ITEMS",
-        entities: "Aashirvaad Atta (qty: 2), Sunflower Oil (qty: 1)",
-        response: "2 ஆசீர்வாத் மாவு மற்றும் 1 எண்ணெய் பில்லில் சேர்க்கப்பட்டது. மொத்தம்: ₹638",
-        actionText: "பில்லில் சேர்க்கவும் (Add to POS)",
-        execute: () => {
-          const atta = State.products.find(p => p.sku === 'SKU-ATT-001');
-          const oil = State.products.find(p => p.sku === 'SKU-OIL-002');
-          if (atta) State.cart.push({ productId: atta.id, name: atta.name, price: atta.sellingPrice, unit: atta.unit, qty: 2 });
-          if (oil) State.cart.push({ productId: oil.id, name: oil.name, price: oil.sellingPrice, unit: oil.unit, qty: 1 });
-          navigateView('sales');
-          showToast("குரல் கட்டளை", "பொருட்கள் பில்லில் சேர்க்கப்பட்டன!", "success");
-        }
-      },
-      {
-        query: "டாடா உப்பு இருப்பு எவ்வளவு உள்ளது?",
-        label: "இருப்பு சரிபார் →",
-        intent: "CHECK_STOCK",
-        entities: "Item: Tata Salt",
-        response: "டாடா உப்பு தற்போது 45 பாக்கெட்டுகள் இருப்பில் உள்ளன.",
-        actionText: "அட்டவணையில் பார்க்க",
-        execute: () => {
-          State.productSearchTerm = "Tata Salt";
-          navigateView('products');
-          const input = document.getElementById('productSearchInput');
-          if (input) input.value = "Tata Salt";
-          renderProductsTable();
-        }
-      },
-      {
-        query: "இன்றைய மொத்த விற்பனை எவ்வளவு?",
-        label: "மொத்த வருமானம் →",
-        intent: "QUERY_TODAY_SALES",
-        entities: "Period: Today",
-        response: "இன்று மொத்தம் 38 பில்கள். மொத்த விற்பனை ₹18,420.",
-        actionText: "முகப்பு பார்க்க",
-        execute: () => {
-          navigateView('overview');
-        }
-      },
-      {
-        query: "MDH மிளகாய் தூள் விலை ₹85 ஆக மாற்றுங்கள்",
-        label: "விலை மாற்று →",
-        intent: "UPDATE_PRICE",
-        entities: "Item: MDH Deggi Mirch, New Price: 85",
-        response: "MDH மிளகாய் தூள் விலை ₹85 ஆக மாற்றப்பட்டது.",
-        actionText: "விலை புதுப்பி",
-        execute: () => {
-          const item = State.products.find(p => p.sku === 'SKU-MDH-009');
-          if (item) {
-            item.sellingPrice = 85.00;
-            saveProducts();
-            showToast("விலை புதுப்பிக்கப்பட்டது", "MDH மிளகாய் விலை ₹85", "success");
-          }
-        }
-      }
-    ],
-    "Gujarati": [
-      {
-        query: "બે પેકેટ આશીર્વાદ લોટ અને એક તેલનું બિલ બનાવો",
-        label: "વેચાણ નોંધો →",
-        intent: "POS_ADD_ITEMS",
-        entities: "Aashirvaad Atta (qty: 2), Sunflower Oil (qty: 1)",
-        response: "2 પેકેટ આશીર્વાદ લોટ અને 1 તેલ બિલમાં ઉમેરવામાં આવ્યા છે. કુલ રકમ: ₹638",
-        actionText: "બિલમાં ઉમેરો (Add to POS)",
-        execute: () => {
-          const atta = State.products.find(p => p.sku === 'SKU-ATT-001');
-          const oil = State.products.find(p => p.sku === 'SKU-OIL-002');
-          if (atta) State.cart.push({ productId: atta.id, name: atta.name, price: atta.sellingPrice, unit: atta.unit, qty: 2 });
-          if (oil) State.cart.push({ productId: oil.id, name: oil.name, price: oil.sellingPrice, unit: oil.unit, qty: 1 });
-          navigateView('sales');
-          showToast("વૉઇસ આદેશ", "આશીર્વાદ લોટ અને તેલ બિલમાં ઉમેરાયું!", "success");
-        }
-      },
-      {
-        query: "ટાટા મીઠાનો સ્ટોક કેટલો બાકી છે?",
-        label: "સ્ટોક તપાસો →",
-        intent: "CHECK_STOCK",
-        entities: "Item: Tata Salt",
-        response: "ટાટા મીઠાનો 45 પેકેટ સ્ટોક ઉપલબ્ધ છે. પૂરતો જથ્થો છે.",
-        actionText: "કોષ્ટકમાં જુઓ",
-        execute: () => {
-          State.productSearchTerm = "Tata Salt";
-          navigateView('products');
-          const input = document.getElementById('productSearchInput');
-          if (input) input.value = "Tata Salt";
-          renderProductsTable();
-        }
-      },
-      {
-        query: "આજનો કુલ ગલ્લો કેટલો થયો?",
-        label: "કુલ આવક →",
-        intent: "QUERY_TODAY_SALES",
-        entities: "Period: Today",
-        response: "આજે અત્યાર સુધી 38 બિલ બન્યા છે. કુલ વેચાણ ₹18,420 થયું છે.",
-        actionText: "ડેશબોર્ડ જુઓ",
-        execute: () => {
-          navigateView('overview');
-        }
-      },
-      {
-        query: "MDH મરચાનો નવો ભાવ 85 રૂપિયા કરો",
-        label: "ભાવ અપડેટ →",
-        intent: "UPDATE_PRICE",
-        entities: "Item: MDH Deggi Mirch, New Price: 85",
-        response: "MDH મરચાનો ભાવ ₹82 થી બદલીને ₹85 કરવામાં આવ્યો છે.",
-        actionText: "ભાવ અપડેટ કરો",
-        execute: () => {
-          const item = State.products.find(p => p.sku === 'SKU-MDH-009');
-          if (item) {
-            item.sellingPrice = 85.00;
-            saveProducts();
-            showToast("ભાવ બદલાયો", "MDH મરચાનો ભાવ ₹85 કરવામાં આવ્યો.", "success");
-          }
-        }
-      }
-    ]
-  };
-
-  window.selectVoiceLanguage = function(lang) {
-    State.aiPrototype.selectedLanguage = lang;
-    
-    // Update active class on buttons
-    document.querySelectorAll('#voiceLanguagePills .lang-pill').forEach(btn => {
-      if (btn.dataset.lang === lang) {
-        btn.classList.add('active');
-      } else {
-        btn.classList.remove('active');
-      }
-    });
-
-    renderVoiceSampleChips(lang);
-    showToast("Language Selected", `Vernacular Voice Copilot switched to ${lang}.`, "info");
-  };
-
-  window.renderVoiceSampleChips = function(lang) {
-    const container = document.getElementById('voiceSamplesContainer');
-    if (!container) return;
-
-    const samples = VOICE_SAMPLES_BY_LANG[lang] || VOICE_SAMPLES_BY_LANG["Hindi"];
-    container.innerHTML = samples.map((sample, idx) => `
-      <div class="voice-sample-chip" onclick="simulateVoiceQuery(${idx})">
-        <span>🗣️ "${sample.query}"</span>
-        <span style="font-size: 0.7rem; color: var(--primary-600); font-weight: 700;">${sample.label || 'Execute →'}</span>
-      </div>
-    `).join('');
-  };
-
-  window.simulateVoiceQuery = function(index) {
-    const lang = State.aiPrototype.selectedLanguage || 'Hindi';
-    const samples = VOICE_SAMPLES_BY_LANG[lang] || VOICE_SAMPLES_BY_LANG['Hindi'];
-    const sample = samples[index];
-    if (!sample) return;
-
-    const micBtn = document.getElementById('aiMicButton');
-    if (micBtn) {
-      micBtn.classList.add('recording');
-      setTimeout(() => micBtn.classList.remove('recording'), 1000);
-    }
-
-    const transcriptCard = document.getElementById('voiceTranscriptCard');
-    if (transcriptCard) {
-      transcriptCard.innerHTML = `
-        <div class="transcript-header">Processed Vernacular Voice Input (${lang})</div>
-        <div style="font-size: 1rem; font-weight: 700; color: var(--slate-900); margin-bottom: 0.5rem;">
-          "${sample.query}"
-        </div>
-        <div style="display: flex; gap: 0.75rem; font-size: 0.75rem; margin-bottom: 0.65rem;">
-          <span class="transcript-intent">Intent: ${sample.intent}</span>
-          <span style="color: var(--slate-500);">Confidence: 98.2%</span>
-        </div>
-        <div style="background: #ffffff; border-radius: var(--radius-sm); padding: 0.75rem; border: 1px solid var(--slate-200); margin-bottom: 0.75rem;">
-          <div style="font-size: 0.72rem; color: var(--slate-500); font-weight: 700;">VyaparAI Voice Response:</div>
-          <div style="font-size: 0.88rem; font-weight: 600; color: var(--slate-800); margin-top: 2px;">
-            🗣️ "${sample.response}"
-          </div>
-        </div>
-        <button class="btn-primary-action" style="width: 100%; justify-content: center;" id="btnExecuteVoiceAction">
-          ⚡ Execute: ${sample.actionText}
-        </button>
-      `;
-
-      document.getElementById('btnExecuteVoiceAction').onclick = sample.execute;
-    }
-  };
-
-  // Initialize voice chips for active language
-  renderVoiceSampleChips(State.aiPrototype.selectedLanguage || 'Hindi');
-}
+function initAIAssistant() { window.initCopilot?.(); }
 
 // ==========================================================================
 // 11. Global Omnibar Search (Ctrl + K) & Notifications
@@ -2469,7 +2135,7 @@ function markAllNotificationsRead() {
 function renderNotifications() {
   const list = document.getElementById('notificationList');
   if (!list) return;
-
+  const unread=State.notifications.filter(n=>n.unread).length,badge=document.getElementById('notifBadgeCount');if(badge){badge.textContent=unread;badge.style.display=unread?'':'none';}
   list.innerHTML = State.notifications.map(n => `
     <div class="notif-item ${n.unread ? 'unread' : ''}">
       <div class="notif-icon-col">
@@ -2490,9 +2156,11 @@ function renderNotifications() {
 document.addEventListener('DOMContentLoaded', () => {
   initDataStore();
   applyStoreLocationToUI();
-  detectUserLocation(true);
+  if (!PRESENTATION_MODE && new URLSearchParams(location.search).get("preview") !== "1") detectUserLocation(true);
   renderNotifications();
-  navigateView('overview');
+  const initialView=new URLSearchParams(location.search).get('view');
+  navigateView(['overview','products','sales','analytics','forecasting','wholesaler','ai-assistant'].includes(initialView)?initialView:'overview');
+  if(PRESENTATION_MODE){document.body.classList.add('presentation-mode');document.getElementById('presentationBanner').hidden=false;State.notifications=[{id:1,title:'Presentation sandbox',message:'Product and billing changes affect local sample data only.',type:'info',unread:false},{id:2,title:'Demand Forecasting',message:'The Forecasting tab fits genuine Favorita history. Synthetic SKU practice stays separate in the learning lab.',type:'info',unread:false}];renderNotifications();}
 
   // Sidebar navigation click delegation
   document.querySelectorAll('.nav-item').forEach(button => {

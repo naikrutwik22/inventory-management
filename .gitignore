@@ -9,7 +9,18 @@ node_modules/
 .vscode/
 .idea/
 .DS_Store
+._*/
+._*
 __pycache__/
 *.pyc
 
 backend/data/
+/inventory-management/backend/data/
+.analytics-cache/
+inventory-management/tests/*_results.json
+inventory-management/tests/*_audit.json
+
+.venv-local/
+
+.venv-presentation/
+.venv-win311/

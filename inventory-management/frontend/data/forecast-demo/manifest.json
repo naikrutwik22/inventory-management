@@ -1,0 +1,26 @@
+{
+  "version": "forecast-practice-v1",
+  "is_demo": true,
+  "generated_for": "2026-11-21",
+  "products": 220,
+  "new_products": 120,
+  "days_per_product": 730,
+  "daily_records": 160600,
+  "first_date": "2024-11-22",
+  "last_date": "2026-11-21",
+  "zero_sales_days": 1715,
+  "promotion_days": 14555,
+  "stockout_days": 5590,
+  "units_sold": 1624429,
+  "categories": [
+    "Dairy & Bakery",
+    "Edible Oils",
+    "Home & Personal Care",
+    "Snacks & Tea",
+    "Spices & Masalas",
+    "Staples & Grains"
+  ],
+  "source_note": "Entirely synthetic SKU-level practice history and sample catalogue; not actual POS sales, not disaggregated Favorita data. Prices and stock are example values. Operational inventory and receipts are unchanged.",
+  "forecast_note": "Two transparent baselines; chronological validation chooses the model, a later untouched 28-day window reports test error. Forecast is refitted through the final observed day; future rows are never included in training.",
+  "database_written": false
+}
